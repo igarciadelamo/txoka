@@ -160,7 +160,7 @@ system font for scripts the bundled weights do not include.
 
 Tokens live in `ui/theme`: `Spacing`, `Corners`, `TxokaShapes`, the light and dark schemes and the
 extra roles (hairline, accent-soft, success, warning) exposed through `MaterialTheme.txoka`. Shared
-pieces are `ContactCard` (hero and preview layouts), `TxokaField`, `Eyebrow`, `TxokaAppBar` and the
+pieces are `ContactCard` (one proportional card face across views), `TxokaField`, `Eyebrow`, `TxokaAppBar` and the
 shared buttons, so screens do not invent their own paddings.
 
 The library and full-screen card viewer adapt to the current window orientation. In landscape,

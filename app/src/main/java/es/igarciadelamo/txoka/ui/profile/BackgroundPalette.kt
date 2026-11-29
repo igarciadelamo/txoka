@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardBackground
-import es.igarciadelamo.txoka.domain.profile.CardEffect
 import es.igarciadelamo.txoka.domain.profile.CardMosaic
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.RgbColor
@@ -69,7 +68,7 @@ internal fun BackgroundPalette(
                 .semantics { isTraversalGroup = true },
         ) {
             CardSurface(
-                palette = card.copy(appearance = appearance.copy(effect = CardEffect.NONE)),
+                palette = card.copy(appearance = appearance),
                 modifier = Modifier.fillMaxSize(),
             )
             val positions = when {

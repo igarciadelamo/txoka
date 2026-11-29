@@ -264,7 +264,9 @@ addition to the existing device checklist, verify the following before releasing
   maximum-sized style and long Unicode contact data.
 - Save, restart, receive, update, delete/undo and database upgrade without losing appearance or notes.
 - Both motion axes, calibration, portrait/landscape rotation, background/resume, sensor toggle and
-  manual joystick. Open the viewer from the hub, received-card detail and editor; rotate while
+  manual joystick. Rest the phone flat and at a fixed tilt, then tilt it slowly on each axis.
+  The indicator should settle and its frame should stay in place as the X/Y digits change.
+  Open the viewer from the hub, received-card detail and editor; rotate while
   paused and confirm it remains open and paused. Compare small tilts on two physical phones;
   an emulator cannot prove sensitivity.
 - All backgrounds and mosaics in airplane mode; no missing external assets. Confirm both flat
@@ -277,6 +279,10 @@ addition to the existing device checklist, verify the following before releasing
   mosaics, effects and scaled screenshots separately from base-raster RGB identity.
 - Both text targets, all finishes and sizes, long names/social-only cards, 200% font scale, TalkBack,
   light/dark themes and a system-disabled animation scale. Check contrast for chosen colours.
+- Compare one saved card in the editor, Cover Flow and the landscape viewer. Its lettering should
+  occupy the same fraction of the face at each size. With all four contact fields filled, switch
+  between S and XL and between plain and bubble lettering. Check the card edges stay in place
+  and the last field is visible.
 - Repeated colour-picker sessions: presets commit immediately; custom previews require Select;
   Cancel restores the opening colour; grayscale/black do not destroy the hue setting.
 - Mosaic categories wrap and filter strictly, previews scroll vertically, the card stays visible

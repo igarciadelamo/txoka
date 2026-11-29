@@ -1,24 +1,34 @@
 package es.igarciadelamo.txoka.ui.profile
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardBackground
+import es.igarciadelamo.txoka.domain.profile.CardEffect
 import es.igarciadelamo.txoka.domain.profile.CardMosaic
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.RgbColor
+import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -113,6 +123,26 @@ class SpatialPaletteTest {
             .performScrollTo().performClick()
         compose.runOnIdle { assertEquals(initial.copy(appearance = four.copy(topRight = red)), current) }
         handle(R.string.appearance_top_right, red).assertExists()
+    }
+
+    @Test
+    fun paletteMiniatureShowsTheChosenWaterEffect() {
+        var appearance by mutableStateOf(CardAppearance(background = CardBackground.FLAT))
+        compose.setContent {
+            TxokaTheme {
+                Box(Modifier.width(176.dp).testTag("palette")) {
+                    BackgroundPalette(CardPalette.Default.copy(appearance = appearance), appearance, {}, {})
+                }
+            }
+        }
+        val miniature = compose.onNodeWithTag("palette")
+        val dry = miniature.captureToImage().toPixelMap()
+        compose.runOnIdle { appearance = appearance.copy(effect = CardEffect.WATER) }
+        val wet = miniature.captureToImage().toPixelMap()
+        // Sample below the waterline, clear of the central colour handle and rounded edges.
+        val y = (dry.width / PHYSICAL_CARD_RATIO * .85f).toInt()
+        val xs = dry.width / 4 until 3 * dry.width / 4
+        assertTrue(xs.count { x -> wet[x, y] != dry[x, y] } > xs.count() / 2)
     }
 
     private fun handle(label: Int, color: RgbColor) = compose.onNodeWithContentDescription(

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -37,8 +38,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import es.igarciadelamo.txoka.R
+import es.igarciadelamo.txoka.ui.components.CardMotion
 import es.igarciadelamo.txoka.ui.components.CardMotionController
 import kotlin.math.roundToInt
 
@@ -266,11 +271,25 @@ private fun MotionJoystick(controller: CardMotionController) {
                 center = Offset(center.x + motion.x * size.width * .32f, center.y + motion.y * size.height * .32f),
             )
         }
-        Text(
-            stringResource(R.string.appearance_tilt, (motion.x * 100).roundToInt(), (motion.y * 100).roundToInt()),
-            style = MaterialTheme.typography.labelSmall,
-        )
+        TiltReadout(motion)
     }
+}
+
+@Composable
+private fun TiltReadout(motion: CardMotion) {
+    val style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
+    val fullRange = stringResource(R.string.appearance_tilt, -100, -100)
+    val measurer = rememberTextMeasurer()
+    Text(
+        stringResource(R.string.appearance_tilt, (motion.x * 100).roundToInt(), (motion.y * 100).roundToInt()),
+        style = style,
+        modifier = Modifier.layout { measurable, constraints ->
+            // Reserve space for both signed axes, including wrapped lines at larger system font sizes.
+            val size = measurer.measure(fullRange, style, constraints = constraints).size
+            val label = measurable.measure(Constraints.fixed(size.width, size.height))
+            layout(label.width, label.height) { label.place(0, 0) }
+        },
+    )
 }
 
 private suspend fun PointerInputScope.trackManualMotion(controller: () -> CardMotionController) {

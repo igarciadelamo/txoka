@@ -56,7 +56,6 @@ import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.SocialHandle
 import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
-import es.igarciadelamo.txoka.ui.components.CardLayout
 import es.igarciadelamo.txoka.ui.components.CardMotion
 import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.ContactCard
@@ -185,7 +184,6 @@ private fun DetailContent(
         ContactCard(
             profile = contact.toProfile(),
             qrEnabled = true,
-            layout = CardLayout.Hero,
             motion = if (cardVisible) null else CardMotion(),
             paused = !cardVisible,
         )

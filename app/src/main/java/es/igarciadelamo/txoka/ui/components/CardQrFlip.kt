@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -83,9 +85,13 @@ internal fun CardQrFlip(
         animationSpec = tween(if (ValueAnimator.areAnimatorsEnabled()) 420 else 0),
         label = "cardFlip",
     )
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
         Box(
-            Modifier.fillMaxWidth()
+            Modifier.aspectRatio(PHYSICAL_CARD_RATIO)
                 .pointerInput(profile, visible, available) {
                     if (available) detectTapGestures(onDoubleTap = { toggle() })
                 }
@@ -163,24 +169,26 @@ private fun CardQrBack(profile: Profile, motion: CardMotion?, paused: Boolean, m
             )
         }
     }
-    BoxWithConstraints(
-        modifier.fillMaxWidth().shadow(16.dp, shape).clip(shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        CardSurface(profile.card, pose, paused, Modifier.matchParentSize())
-        val side = (minOf(maxWidth, maxHeight) - 24.dp).coerceAtLeast(1.dp)
-        val code = matrix
-        if (code == null) {
-            CircularProgressIndicator(Modifier.background(Color.White).padding(Spacing.md))
-        } else if (with(LocalDensity.current) { side.toPx() } < code.width) {
-            Text(
-                text = stringResource(R.string.qr_needs_more_space),
-                modifier = Modifier.padding(Spacing.md).background(Color.White).padding(Spacing.md),
-                color = Color.Black,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        } else {
-            QrModules(code, Modifier.size(side))
+    CardFaceFrame(modifier) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().shadow(16.dp, shape).clip(shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            CardSurface(profile.card, pose, paused, Modifier.matchParentSize())
+            val side = (minOf(maxWidth, maxHeight) - 24.dp).coerceAtLeast(1.dp)
+            val code = matrix
+            if (code == null) {
+                CircularProgressIndicator(Modifier.background(Color.White).padding(Spacing.md))
+            } else if (with(LocalDensity.current) { side.toPx() } < code.width) {
+                Text(
+                    text = stringResource(R.string.qr_needs_more_space),
+                    modifier = Modifier.padding(Spacing.md).background(Color.White).padding(Spacing.md),
+                    color = Color.Black,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                QrModules(code, Modifier.size(side))
+            }
         }
     }
 }

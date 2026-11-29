@@ -147,7 +147,7 @@ private fun CardViewerContent(
                     paused,
                     qrVisible,
                     onQrVisibleChange,
-                    Modifier.width(cardWidth).verticalScroll(rememberScrollState()),
+                    Modifier.width(cardWidth),
                 )
                 Column(
                     Modifier.width(controlsWidth).fillMaxHeight().verticalScroll(rememberScrollState()),

@@ -5,11 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,69 +52,68 @@ import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.ui.theme.Corners
 
 @Composable
-internal fun AppearanceContactCard(profile: Profile, modifier: Modifier, motion: CardMotion?, paused: Boolean) {
+internal fun AppearanceContactCard(profile: Profile, motion: CardMotion?, paused: Boolean) {
     val appearance = requireNotNull(profile.card.appearance)
     val pose = (motion ?: rememberCardMotionController().motion).bounded()
     val time = rememberCardTime(paused || appearance.effect == CardEffect.NONE)
     val shape = RoundedCornerShape(Corners.card)
-    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = maxWidth / PHYSICAL_CARD_RATIO)
-                .shadow(16.dp, shape)
-                .clip(shape)
-                .semantics(mergeDescendants = true) {},
+    val rows = remember(profile) {
+        listOf(profile.phone, profile.email, profile.linkedin, profile.instagram).count { !it.isNullOrBlank() }
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .shadow(16.dp, shape)
+            .clip(shape)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        CardMaterialLayer(profile.card, pose, time, Modifier.matchParentSize())
+        Column(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 34.dp),
+            verticalArrangement = Arrangement.spacedBy(if (rows >= 3) 4.dp else 8.dp),
         ) {
-            CardMaterialLayer(profile.card, pose, time, Modifier.matchParentSize())
-            Column(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 34.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    FinishedCardText(
-                        text = profile.name.ifBlank { stringResource(R.string.profile_name_placeholder) },
-                        finish = appearance.name,
-                        motion = pose,
-                        baseSize = 29.sp,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                        maxLines = if (fontScale > LARGE_FONT_SCALE) 4 else 2,
-                    )
-                    Text(
-                        text = profile.initials,
-                        modifier = Modifier.padding(start = 8.dp)
-                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .15f), CircleShape)
-                            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .25f), CircleShape)
-                            .padding(9.dp).clearAndSetSemantics {},
-                        color = appearance.name.effectiveColor.toComposeColor(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                AppearanceContactRows(profile, appearance, pose)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                FinishedCardText(
+                    text = profile.name.ifBlank { stringResource(R.string.profile_name_placeholder) },
+                    finish = appearance.name,
+                    motion = pose,
+                    baseSize = 29.sp,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    maxLines = if (rows >= 3) 1 else 2,
+                )
+                Text(
+                    text = profile.initials,
+                    modifier = Modifier.padding(start = 8.dp)
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .15f), CircleShape)
+                        .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .25f), CircleShape)
+                        .padding(9.dp).clearAndSetSemantics {},
+                    color = appearance.name.effectiveColor.toComposeColor(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                )
             }
-            Text(
-                text = "TXOKA",
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp)
-                    .clearAndSetSemantics {},
-                color = appearance.data.effectiveColor.toComposeColor().copy(alpha = .65f),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-            )
+            AppearanceContactRows(profile, appearance, pose, maxLines = if (rows <= 1) 2 else 1)
         }
+        Text(
+            text = "TXOKA",
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp)
+                .clearAndSetSemantics {},
+            color = appearance.data.effectiveColor.toComposeColor().copy(alpha = .65f),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+        )
     }
 }
 
 @Composable
-private fun AppearanceContactRows(profile: Profile, appearance: CardAppearance, pose: CardMotion) {
+private fun AppearanceContactRows(profile: Profile, appearance: CardAppearance, pose: CardMotion, maxLines: Int) {
     val color = appearance.data.effectiveColor.toComposeColor()
     profile.phone?.takeIf(String::isNotBlank)?.let {
-        AppearanceDetail(it, appearance.data, pose) {
+        AppearanceDetail(it, appearance.data, pose, maxLines) {
             Icon(Icons.Filled.Phone, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         }
     }
     profile.email?.takeIf(String::isNotBlank)?.let {
-        AppearanceDetail(it, appearance.data, pose) {
+        AppearanceDetail(it, appearance.data, pose, maxLines) {
             Icon(Icons.Filled.Email, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         }
     }
@@ -127,6 +124,7 @@ private fun AppearanceContactRows(profile: Profile, appearance: CardAppearance, 
                     SocialHandle.display(network, it),
                     appearance.data,
                     pose,
+                    maxLines = maxLines,
                     description = stringResource(
                         R.string.social_handle_description,
                         network.label(),
@@ -144,6 +142,7 @@ private fun AppearanceDetail(
     value: String,
     style: CardTextStyle,
     motion: CardMotion,
+    maxLines: Int,
     description: String? = null,
     icon: @Composable () -> Unit,
 ) {
@@ -152,7 +151,7 @@ private fun AppearanceDetail(
         finish = style,
         motion = motion,
         baseSize = 14.sp,
-        maxLines = 2,
+        maxLines = maxLines,
         leading = icon,
         modifier = if (description == null) {
             Modifier
@@ -190,8 +189,6 @@ internal fun rememberCardTime(paused: Boolean): Float {
     return time
 }
 
-internal const val PHYSICAL_CARD_RATIO = 85.6f / 53.98f
 private const val FRAME_INTERVAL_NANOS = 33_000_000L
 private const val NANOS_PER_SECOND = 1_000_000_000.0
 private const val MAX_FRAME_STEP = .1f
-private const val LARGE_FONT_SCALE = 1.4f

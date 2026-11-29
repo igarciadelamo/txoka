@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.abs
 
 data class CardMotion(val x: Float = 0f, val y: Float = 0f) {
     fun bounded(): CardMotion = CardMotion(x.finiteUnit(), y.finiteUnit())
@@ -29,11 +30,13 @@ private fun Float.finiteUnit(): Float = if (isFinite()) coerceIn(-1f, 1f) else 0
 internal class CardMotionProjection {
     private var origin: CardMotion? = null
     private var originRotation: FloatArray? = null
+    private var target = CardMotion()
     private var smoothed = CardMotion()
 
     fun center() {
         origin = null
         originRotation = null
+        target = CardMotion()
         smoothed = CardMotion()
     }
 
@@ -41,13 +44,13 @@ internal class CardMotionProjection {
         if (!screenGravityX.isFinite() || !screenGravityY.isFinite()) return smoothed
         val sample = CardMotion(screenGravityX, screenGravityY)
         val baseline = origin ?: sample.also { origin = it }
-        val target = CardMotion(
-            (sample.x - baseline.x) * SENSOR_GAIN,
-            (sample.y - baseline.y) * SENSOR_GAIN,
-        ).bounded()
+        target = CardMotion(
+            stableTarget((sample.x - baseline.x) * SENSOR_GAIN, target.x),
+            stableTarget((sample.y - baseline.y) * SENSOR_GAIN, target.y),
+        )
         smoothed = CardMotion(
-            smoothed.x * PREVIOUS_WEIGHT + target.x * SAMPLE_WEIGHT,
-            smoothed.y * PREVIOUS_WEIGHT + target.y * SAMPLE_WEIGHT,
+            smoothAxis(smoothed.x, target.x),
+            smoothAxis(smoothed.y, target.y),
         )
         return smoothed
     }
@@ -60,6 +63,20 @@ internal class CardMotionProjection {
         return update(normalX, -normalY)
     }
 }
+
+// Compare with the last accepted target so small changes from a deliberate tilt accumulate.
+private fun stableTarget(sample: Float, previous: Float): Float {
+    val value = sample.coerceIn(-1f, 1f)
+    return when {
+        abs(value) == 1f -> value
+        abs(value) <= NEUTRAL_BAND -> 0f
+        abs(value - previous) <= HOLD_BAND -> previous
+        else -> value
+    }
+}
+
+private fun smoothAxis(current: Float, target: Float): Float =
+    if (abs(target - current) < SETTLED_DELTA) target else current + (target - current) * SAMPLE_WEIGHT
 
 class CardMotionController internal constructor(val sensorsAvailable: Boolean) {
     var motion: CardMotion by mutableStateOf(CardMotion())
@@ -162,7 +179,9 @@ private fun screenAxes(rotation: Int): Pair<Int, Int> = when (rotation) {
 }
 
 private const val SENSOR_GAIN = 2.6f
-private const val PREVIOUS_WEIGHT = 0.78f
+private const val HOLD_BAND = .022f // About half a degree at the calibrated pose.
+private const val NEUTRAL_BAND = HOLD_BAND / 2f
+private const val SETTLED_DELTA = .001f
 private const val SAMPLE_WEIGHT = 0.22f
 private const val ROTATION_MATRIX_SIZE = 9
 private const val XX = 0

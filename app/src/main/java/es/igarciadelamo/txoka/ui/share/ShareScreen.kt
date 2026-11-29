@@ -55,7 +55,6 @@ import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ShareRole
 import es.igarciadelamo.txoka.nfc.NfcStatus
 import es.igarciadelamo.txoka.nfc.ShareRoleState
-import es.igarciadelamo.txoka.ui.components.CardLayout
 import es.igarciadelamo.txoka.ui.components.CardMotion
 import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.ContactCard
@@ -182,7 +181,6 @@ private fun HubContent(
                 profile = profile,
                 qrEnabled = true,
                 modifier = Modifier.padding(top = Spacing.sm),
-                layout = CardLayout.Hero,
                 motion = if (viewerOpen) CardMotion() else null,
                 paused = viewerOpen,
             )

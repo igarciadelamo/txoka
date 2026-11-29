@@ -19,6 +19,36 @@ class CardMotionTest {
     }
 
     @Test
+    fun `sensor noise keeps the joystick still both at centre and at a held tilt`() {
+        val projection = CardMotionProjection()
+        projection.update(0f, 0f)
+        for (offset in listOf(.003f, -.004f, .005f, -.001f)) {
+            assertEquals(CardMotion(), projection.update(offset, -offset))
+        }
+        repeat(60) { projection.update(.2f, -.1f) }
+        val held = projection.update(.2f, -.1f)
+        for (offset in listOf(.003f, -.004f, .005f, -.001f)) {
+            assertEquals(held, projection.update(.2f + offset, -.1f - offset))
+        }
+        repeat(60) { projection.update(0f, 0f) }
+        assertEquals(CardMotion(), projection.update(0f, 0f))
+    }
+
+    @Test
+    fun `deliberate slow tilt accumulates on both axes without changing manual input`() {
+        val projection = CardMotionProjection()
+        projection.update(0f, 0f)
+        var pose = CardMotion()
+        for (step in 1..40) {
+            pose = projection.update(step * .001f, -step * .001f)
+        }
+        assertTrue(pose.x > .07f && pose.y < -.07f)
+        val manual = CardMotionController(sensorsAvailable = true)
+        manual.updateManual(.001f, -.001f)
+        assertEquals(CardMotion(.001f, -.001f), manual.motion)
+    }
+
+    @Test
     fun `motion saturates and invalid samples preserve the previous pose`() {
         val projection = CardMotionProjection()
         projection.update(0f, 0f)

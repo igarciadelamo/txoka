@@ -60,6 +60,7 @@ import es.igarciadelamo.txoka.ui.components.CardMotion
 import es.igarciadelamo.txoka.ui.components.CardMotionController
 import es.igarciadelamo.txoka.ui.components.CardSurface
 import es.igarciadelamo.txoka.ui.components.CardViewer
+import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.rememberCardMotionController
 import es.igarciadelamo.txoka.ui.components.toComposeColor
 
@@ -394,10 +395,10 @@ private fun TextSettings(
     var isName by rememberSaveable { mutableStateOf(true) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(editingContent, onClick = { editingContent = true }, label = {
-            Text(stringResource(R.string.appearance_content))
+            Text(stringResource(R.string.appearance_data))
         })
         FilterChip(!editingContent, onClick = { editingContent = false }, label = {
-            Text(stringResource(R.string.appearance_lettering))
+            Text(stringResource(R.string.section_style))
         })
     }
     if (editingContent) {
@@ -506,7 +507,7 @@ internal fun AppearanceTile(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                Modifier.fillMaxWidth().aspectRatio(1.586f).clip(RoundedCornerShape(6.dp)),
+                Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO).clip(RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center,
             ) { preview() }
             Text(
