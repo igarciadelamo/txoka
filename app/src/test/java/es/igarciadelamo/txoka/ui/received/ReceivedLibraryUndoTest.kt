@@ -44,10 +44,35 @@ class ReceivedLibraryUndoTest {
     )
 
     @Test
+    fun `single delete undo retries metadata without reinserting the contact`() = runTest {
+        val repository = TrackedContacts(FakeReceivedContactRepository(contacts))
+        val library = FailingOrganization(FakeLibraryOrganizationRepository(organization))
+        val deleted = DeletedContactStore()
+        val viewModel = libraryViewModel(repository, library, deleted)
+        val events = observe(viewModel)
+        val contact = contacts.first()
+        val snapshot = library.removeContacts(setOf(contact.id))
+        repository.delete(contact.id)
+        deleted.remember(contact, snapshot)
+        library.restoreFailures = 1
+
+        viewModel.undoDelete()
+        advanceUntilIdle()
+        assertEquals(ReceivedListEvent.DeleteRestoreFailed, events.last())
+        assertEquals(contacts.toSet(), repository.contacts.first().toSet())
+        viewModel.undoDelete()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.restoreAttempts)
+        assertEquals(2, library.restoreAttempts)
+        assertEquals(organization, library.organization.first())
+    }
+
+    @Test
     fun `undo retries metadata without inserting the same card ids twice`() = runTest {
         val repository = TrackedContacts(FakeReceivedContactRepository(contacts))
         val library = FailingOrganization(FakeLibraryOrganizationRepository(organization))
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         val events = observe(viewModel)
         viewModel.clearLibrary()
         advanceUntilIdle()
@@ -75,7 +100,7 @@ class ReceivedLibraryUndoTest {
     fun `two queued undo requests restore cards only once`() = runTest {
         val repository = TrackedContacts(FakeReceivedContactRepository(contacts))
         val library = FailingOrganization(FakeLibraryOrganizationRepository(organization))
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         observe(viewModel)
         viewModel.clearLibrary()
         advanceUntilIdle()
@@ -100,7 +125,7 @@ class ReceivedLibraryUndoTest {
     fun `a failed later clear keeps the earlier undo and rolls back newly removed cards`() = runTest {
         val repository = TrackedContacts(FakeReceivedContactRepository(contacts))
         val library = FailingOrganization(FakeLibraryOrganizationRepository(organization))
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         val events = observe(viewModel)
         viewModel.clearLibrary()
         advanceUntilIdle()
@@ -130,7 +155,7 @@ class ReceivedLibraryUndoTest {
     fun `failed metadata removal and failed rollback leave a recoverable undo`() = runTest {
         val repository = TrackedContacts(FakeReceivedContactRepository(contacts))
         val library = FailingOrganization(FakeLibraryOrganizationRepository(organization))
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         val events = observe(viewModel)
         library.removeFailures = 1
         repository.restoreFailures = 1

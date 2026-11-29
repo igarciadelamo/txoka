@@ -30,8 +30,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.PlanarYUVLuminanceSource
 import es.igarciadelamo.txoka.R
-import es.igarciadelamo.txoka.domain.protocol.QrVCardCodec
 import es.igarciadelamo.txoka.domain.protocol.VCardPayload
+import es.igarciadelamo.txoka.domain.received.IncomingCard
 import es.igarciadelamo.txoka.ui.theme.Corners
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -141,7 +141,7 @@ private class QrCameraSession(
     }
 
     private fun publish(text: String, onPayload: (VCardPayload) -> Unit, onInvalid: () -> Unit) {
-        val payload = QrVCardCodec.decode(text)
+        val payload = IncomingCard.fromQr(text)
         if (payload != null && complete.compareAndSet(false, true)) {
             postIfOpen { onPayload(payload) }
         } else if (payload == null && invalidReported.compareAndSet(false, true)) {

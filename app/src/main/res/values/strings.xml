@@ -45,12 +45,12 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_email">Email</string>
-    <string name="action_save_note">Save note</string>
-    <string name="delete_dialog_message">This cannot be undone.</string>
+    <string name="delete_dialog_message">You can undo this right after.</string>
     <string name="delete_dialog_title">Delete contact?</string>
     <string name="delete_card_dialog_message">Your profile will be removed from this device. Received contacts are kept.</string>
     <string name="delete_card_dialog_title">Delete your card?</string>
     <string name="received_empty">No contacts yet</string>
+    <string name="received_receive_action">Receive a card</string>
     <string name="received_note">Notes</string>
     <string name="received_search">Search contacts</string>
     <string name="received_title">Received</string>
@@ -65,8 +65,9 @@
     <string name="action_open_settings">Open NFC settings</string>
     <string name="share_require_unlock">Require device unlock</string>
     <string name="share_module_title">Share over NFC</string>
-    <string name="hub_empty_body">Create it once and share it by holding two phones together.</string>
-    <string name="hub_empty_title">Your card, one tap away</string>
+    <string name="hub_empty_body">Bring your phone close to another device to receive a contact. Create your card whenever you want to share yours.</string>
+    <string name="hub_empty_nfc_off_body">Turn NFC back on to receive a card, or create yours in the meantime.</string>
+    <string name="hub_empty_title">Ready to receive</string>
     <string name="hub_privacy_footer">No account · No tracking · No internet</string>
     <string name="hub_your_card">Your card</string>
     <string name="nfc_disabled_body">Turn NFC back on to keep sharing your card.</string>
@@ -94,16 +95,18 @@
         <item quantity="one">The card you received will be deleted from this phone.</item>
         <item quantity="other">The %d cards you received will be deleted from this phone.</item>
     </plurals>
-    <string name="note_saved">Saved</string>
     <string name="received_empty_body">Ask someone to share theirs over NFC.</string>
     <string name="received_empty_title">No cards yet</string>
     <string name="received_meta">Received %1$s</string>
     <string name="received_saved">Contact saved</string>
     <string name="received_updated">Contact updated</string>
+    <string name="received_deleted">Contact deleted</string>
+    <string name="received_invalid_card">That tag is not a contact card</string>
     <string name="section_social">Links</string>
     <string name="social_handle_description">%1$s, %2$s</string>
+    <string name="social_link_open">Open %1$s profile, %2$s</string>
     <string name="settings_about">About</string>
-    <string name="settings_debug_only">Debug builds only</string>
+    <string name="settings_simulate_hint">Try the receive flow without NFC</string>
     <string name="settings_library">Library</string>
     <string name="settings_sharing">Sharing</string>
     <string name="settings_version">Version %1$s</string>

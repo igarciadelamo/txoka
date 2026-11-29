@@ -11,8 +11,8 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
-import es.igarciadelamo.txoka.domain.protocol.QrVCardCodec
 import es.igarciadelamo.txoka.domain.protocol.VCardPayload
+import es.igarciadelamo.txoka.domain.received.IncomingCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -24,7 +24,7 @@ internal suspend fun readContactQrImage(resolver: ContentResolver, uri: Uri): VC
                 try {
                     val pixels = IntArray(bitmap.width * bitmap.height)
                     bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                    decodeQrText(RGBLuminanceSource(bitmap.width, bitmap.height, pixels))?.let(QrVCardCodec::decode)
+                    decodeQrText(RGBLuminanceSource(bitmap.width, bitmap.height, pixels))?.let(IncomingCard::fromQr)
                 } finally {
                     bitmap.recycle()
                 }

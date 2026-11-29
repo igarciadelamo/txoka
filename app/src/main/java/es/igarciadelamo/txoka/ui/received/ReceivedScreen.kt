@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -73,7 +75,9 @@ import es.igarciadelamo.txoka.domain.profile.RgbColor
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.Eyebrow
+import es.igarciadelamo.txoka.ui.components.PrimaryButton
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
+import es.igarciadelamo.txoka.ui.components.cardContentColor
 import es.igarciadelamo.txoka.ui.components.contentWidth
 import es.igarciadelamo.txoka.ui.components.toComposeColor
 import es.igarciadelamo.txoka.ui.library.LibraryContactActions
@@ -88,7 +92,6 @@ import es.igarciadelamo.txoka.ui.library.libraryProfile
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.Spacing
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -97,6 +100,7 @@ private data class LibraryCallbacks(
     val openCard: (ReceivedContact) -> Unit,
     val openContact: (Long) -> Unit,
     val organize: () -> Unit,
+    val receive: () -> Unit,
     val filter: (LibraryFilter) -> Unit,
     val viewMode: (LibraryViewMode) -> Unit,
     val favorite: (Long, Boolean) -> Unit,
@@ -110,6 +114,7 @@ fun ReceivedScreen(
     onQueryChange: (String) -> Unit,
     onOpenContact: (Long) -> Unit,
     onClearLibrary: () -> Unit,
+    onReceive: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onFilterChange: (LibraryFilter) -> Unit = {},
@@ -135,6 +140,7 @@ fun ReceivedScreen(
         openCard = { viewerId = it.id },
         openContact = onOpenContact,
         organize = { organize = true },
+        receive = onReceive,
         filter = onFilterChange,
         viewMode = onViewModeChange,
         favorite = onFavorite,
@@ -184,7 +190,7 @@ fun ReceivedScreen(
     viewer?.let { CardViewer(it.libraryProfile(), onDismiss = { viewerId = null }) }
     if (confirmClear) {
         ClearLibraryDialog(
-            count = state.allContacts.size,
+            count = state.libraryCount,
             onConfirm = {
                 confirmClear = false
                 onClearLibrary()
@@ -308,7 +314,13 @@ private fun LibraryPresentation(
     modifier: Modifier = Modifier,
 ) {
     if (state.contacts.isEmpty()) {
-        EmptyState(state.isLoading, state.query.isNotBlank() || state.filter == LibraryFilter.FAVORITES, modifier)
+        EmptyState(
+            isLoading = state.isLoading,
+            searching = state.query.isNotBlank() || state.filter == LibraryFilter.FAVORITES,
+            canReceive = state.canReceive,
+            onReceive = callbacks.receive,
+            modifier = modifier,
+        )
     } else {
         when (state.organization.viewMode) {
             LibraryViewMode.COVER_FLOW -> LibraryCoverFlow(
@@ -325,7 +337,7 @@ private fun LibraryPresentation(
                 visible = visible,
             )
             LibraryViewMode.SHELVES -> LibraryShelves(state.sections, callbacks.openCard, callbacks.organize, modifier)
-            LibraryViewMode.LIST -> ContactList(state.contacts, callbacks.openContact, modifier.contentWidth())
+            LibraryViewMode.LIST -> ContactList(state.items, callbacks.openContact, modifier.contentWidth())
         }
     }
 }
@@ -455,37 +467,32 @@ private fun SearchField(value: String, onValueChange: (String) -> Unit, modifier
 }
 
 @Composable
-private fun ContactList(
-    contacts: List<ReceivedContact>,
-    onOpenContact: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    val groups = contacts.groupBy { contact ->
-        val date = Instant.ofEpochMilli(contact.receivedAt).atZone(zone).toLocalDate()
-        if (date == today) Group.Today else Group.Earlier
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.xl),
+private fun ContactList(rows: List<ReceivedListItem>, onOpenContact: (Long) -> Unit, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = Spacing.xl),
     ) {
-        Group.entries.forEach { group ->
-            val items = groups[group].orEmpty()
-            if (items.isEmpty()) return@forEach
-            Eyebrow(
-                text = stringResource(group.label),
-                modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm),
-            )
-            items.forEach { contact ->
-                ContactRow(contact = contact, onClick = { onOpenContact(contact.id) })
+        rows.forEach { row ->
+            when (row) {
+                is ReceivedListItem.Header -> item(key = "header-${row.group}", contentType = "header") {
+                    Eyebrow(
+                        text = stringResource(row.group.label),
+                        modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm),
+                    )
+                }
+                is ReceivedListItem.Card -> item(key = row.contact.id, contentType = "card") {
+                    ContactRow(contact = row.contact, onClick = { onOpenContact(row.contact.id) })
+                }
             }
         }
     }
 }
+
+private val ReceivedGroup.label: Int
+    get() = when (this) {
+        ReceivedGroup.Today -> R.string.group_today
+        ReceivedGroup.Earlier -> R.string.group_earlier
+    }
 
 @Composable
 private fun ContactRow(contact: ReceivedContact, onClick: () -> Unit) {
@@ -542,13 +549,19 @@ private fun Avatar(contact: ReceivedContact) {
         Text(
             text = contact.initials(),
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.surface,
+            color = contact.card.cardContentColor(),
         )
     }
 }
 
 @Composable
-private fun EmptyState(isLoading: Boolean, searching: Boolean, modifier: Modifier = Modifier) {
+private fun EmptyState(
+    isLoading: Boolean,
+    searching: Boolean,
+    canReceive: Boolean,
+    onReceive: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -573,15 +586,17 @@ private fun EmptyState(isLoading: Boolean, searching: Boolean, modifier: Modifie
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
+                    if (canReceive) {
+                        PrimaryButton(
+                            text = stringResource(R.string.received_receive_action),
+                            onClick = onReceive,
+                            modifier = Modifier.padding(top = Spacing.lg),
+                        )
+                    }
                 }
             }
         }
     }
-}
-
-private enum class Group(val label: Int) {
-    Today(R.string.group_today),
-    Earlier(R.string.group_earlier),
 }
 
 private fun ReceivedContact.initials(): String = name
@@ -594,23 +609,26 @@ private fun ReceivedContact.initials(): String = name
 @Composable
 private fun ReceivedScreenPreview() {
     val now = System.currentTimeMillis()
+    val contacts = listOf(
+        ReceivedContact(id = 1, name = "Marta Ruiz", phone = "+34 600 111 222", receivedAt = now),
+        ReceivedContact(
+            id = 2,
+            name = "Ana López",
+            email = "ana@example.com",
+            receivedAt = now - 86400000 * 3,
+            card = CardPalette(
+                accent = RgbColor(0x7C, 0x3A, 0xED),
+                accent2 = RgbColor(0xC0, 0x26, 0xD3),
+            ),
+        ),
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     TxokaTheme {
         ReceivedScreen(
             state = ReceivedListUiState(
-                contacts = listOf(
-                    ReceivedContact(id = 1, name = "Marta Ruiz", phone = "+34 600 111 222", receivedAt = now),
-                    ReceivedContact(
-                        id = 2,
-                        name = "Ana López",
-                        email = "ana@example.com",
-                        receivedAt = now - 86400000 * 3,
-                        card = CardPalette(
-                            accent = RgbColor(0x7C, 0x3A, 0xED),
-                            accent2 = RgbColor(0xC0, 0x26, 0xD3),
-                        ),
-                    ),
-                ),
+                contacts = contacts,
+                allContacts = contacts,
+                items = contacts.toLibraryItems(LocalDate.now(), ZoneId.systemDefault()),
                 isLoading = false,
                 hasContacts = true,
             ),
@@ -618,6 +636,7 @@ private fun ReceivedScreenPreview() {
             onQueryChange = {},
             onOpenContact = {},
             onClearLibrary = {},
+            onReceive = {},
             onBack = {},
         )
     }

@@ -11,6 +11,9 @@ import es.igarciadelamo.txoka.domain.library.LibraryOrganizationSnapshot
 import es.igarciadelamo.txoka.domain.library.LibraryViewMode
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import es.igarciadelamo.txoka.domain.received.ReceivedContactRepository
+import es.igarciadelamo.txoka.domain.received.matchesSearch
+import es.igarciadelamo.txoka.nfc.NfcAvailability
+import es.igarciadelamo.txoka.nfc.NfcStatus
 import es.igarciadelamo.txoka.ui.library.LibraryFilter
 import es.igarciadelamo.txoka.ui.library.LibrarySection
 import es.igarciadelamo.txoka.ui.library.librarySections
@@ -27,22 +30,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 data class ReceivedListUiState(
     val query: String = "",
     val contacts: List<ReceivedContact> = emptyList(),
+    val items: List<ReceivedListItem> = emptyList(),
+    val canReceive: Boolean = false,
     val isLoading: Boolean = true,
     val hasContacts: Boolean = false,
     val allContacts: List<ReceivedContact> = emptyList(),
     val organization: LibraryOrganization = LibraryOrganization(),
     val sections: List<LibrarySection> = emptyList(),
     val filter: LibraryFilter = LibraryFilter.ALL,
-)
+) {
+    val libraryCount: Int get() = allContacts.size
+}
 
 sealed interface ReceivedListEvent {
     data object LibraryCleared : ReceivedListEvent
     data object OperationFailed : ReceivedListEvent
+    data object DeleteRestoreFailed : ReceivedListEvent
     data object RestoreFailed : ReceivedListEvent
 }
 
@@ -56,23 +66,30 @@ private data class LibraryRestore(
 class ReceivedListViewModel @Inject constructor(
     private val repository: ReceivedContactRepository,
     private val organizationRepository: LibraryOrganizationRepository,
+    private val deletedContacts: DeletedContactStore,
+    nfcAvailability: NfcAvailability,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow(LibraryFilter.ALL)
     private var pendingRestores = emptyList<LibraryRestore>()
+    private var singleRestore: LibraryRestore? = null
     private val operationMutex = Mutex()
     private val _events = MutableSharedFlow<ReceivedListEvent>(extraBufferCapacity = 1)
 
     val events: SharedFlow<ReceivedListEvent> = _events.asSharedFlow()
+
+    val pendingDelete: StateFlow<ReceivedContact?> = deletedContacts.contact
 
     val state: StateFlow<ReceivedListUiState> = combine(
         repository.contacts,
         query,
         organizationRepository.organization,
         filter,
-    ) { contacts, search, organization, selection ->
+        nfcAvailability.stateChanges(),
+    ) { contacts, search, organization, selection, nfc ->
         val matches = contacts.filter { contact ->
-            contact.matches(search) && (selection != LibraryFilter.FAVORITES || contact.id in organization.favorites)
+            contact.matchesSearch(search) &&
+                (selection != LibraryFilter.FAVORITES || contact.id in organization.favorites)
         }
         val sections = librarySections(matches, organization).map { section ->
             if (selection == LibraryFilter.RECENT) {
@@ -87,6 +104,8 @@ class ReceivedListViewModel @Inject constructor(
         ReceivedListUiState(
             query = search,
             contacts = ordered,
+            items = ordered.toLibraryItems(LocalDate.now(), ZoneId.systemDefault()),
+            canReceive = nfc == NfcStatus.Enabled,
             isLoading = false,
             hasContacts = contacts.isNotEmpty(),
             allContacts = contacts,
@@ -138,6 +157,7 @@ class ReceivedListViewModel @Inject constructor(
 
     fun clearLibrary() {
         updateLibrary {
+            deletedContacts.clear()
             val removed = repository.deleteAll()
             if (removed.isEmpty()) return@updateLibrary
             var snapshot = LibraryOrganizationSnapshot()
@@ -159,23 +179,39 @@ class ReceivedListViewModel @Inject constructor(
     fun undoClear() {
         updateLibrary {
             while (pendingRestores.isNotEmpty()) {
-                var restore = pendingRestores.first()
-                if (!restore.contactsRestored) {
-                    if (!attemptLibraryUpdate { repository.restore(restore.contacts) }) {
-                        _events.tryEmit(ReceivedListEvent.RestoreFailed)
-                        return@updateLibrary
-                    }
-                    restore = restore.copy(contactsRestored = true)
-                    pendingRestores = listOf(restore) + pendingRestores.drop(1)
-                }
-                val snapshot = restore.organization
-                if (snapshot != null && !attemptLibraryUpdate { organizationRepository.restoreContacts(snapshot) }) {
+                val remaining = restore(pendingRestores.first())
+                if (remaining != null) {
+                    pendingRestores = listOf(remaining) + pendingRestores.drop(1)
                     _events.tryEmit(ReceivedListEvent.RestoreFailed)
                     return@updateLibrary
                 }
                 pendingRestores = pendingRestores.drop(1)
             }
         }
+    }
+
+    fun undoDelete() {
+        updateLibrary {
+            deletedContacts.contact.value?.let { contact ->
+                singleRestore = LibraryRestore(listOf(contact), deletedContacts.organization)
+                deletedContacts.clear()
+            }
+            val request = singleRestore ?: return@updateLibrary
+            singleRestore = restore(request)
+            if (singleRestore != null) _events.tryEmit(ReceivedListEvent.DeleteRestoreFailed)
+        }
+    }
+
+    fun discardDelete() = deletedContacts.clear()
+
+    /** Returns the unfinished part so a metadata retry never inserts the same Room ids twice. */
+    private suspend fun restore(request: LibraryRestore): LibraryRestore? {
+        if (!request.contactsRestored && !attemptLibraryUpdate { repository.restore(request.contacts) }) return request
+        val snapshot = request.organization
+        if (snapshot != null && !attemptLibraryUpdate { organizationRepository.restoreContacts(snapshot) }) {
+            return request.copy(contactsRestored = true)
+        }
+        return null
     }
 
     private fun updateLibrary(action: suspend () -> Unit) {
@@ -195,16 +231,6 @@ class ReceivedListViewModel @Inject constructor(
         false
     } catch (_: IllegalArgumentException) {
         false
-    }
-
-    private fun ReceivedContact.matches(search: String): Boolean {
-        val text = search.trim()
-        return text.isEmpty() ||
-            name.contains(text, ignoreCase = true) ||
-            phone.orEmpty().contains(text) ||
-            email.orEmpty().contains(text, ignoreCase = true) ||
-            linkedin.orEmpty().contains(text, ignoreCase = true) ||
-            instagram.orEmpty().contains(text, ignoreCase = true)
     }
 
     private companion object {

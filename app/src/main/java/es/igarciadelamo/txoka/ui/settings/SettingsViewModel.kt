@@ -23,7 +23,11 @@ data class SettingsUiState(
     val nfc: NfcStatus = NfcStatus.Enabled,
     val receivedCount: Int = 0,
     val isLoading: Boolean = true,
-)
+) {
+    /** There is nothing to protect without a card, and nothing to configure without NFC. */
+    val showSharing: Boolean
+        get() = hasProfile && nfc != NfcStatus.Unavailable
+}
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -62,12 +66,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setRequireDeviceUnlock(enabled) }
     }
 
-    /** Debug only: pushes a demo card through the same confirmation flow as a real tag. */
+    /** Pushes a demo card through the same confirmation flow as a real tag. */
     fun onSimulateIncomingCard() {
         fakeTransport.emitDemoCard()
     }
 
-    /** Debug only: queues two cards from different senders to exercise the confirmation queue. */
+    /** Queues two cards from different senders to exercise the confirmation queue. */
     fun onSimulateIncomingCards() {
         fakeTransport.emitDemoCards()
     }

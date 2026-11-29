@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.igarciadelamo.txoka.R
 
@@ -29,6 +31,10 @@ fun ReceivedDetailRoute(
         viewModel.errors.collect { snackbar.showSnackbar(errorMessage) }
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.saveNote()
+    }
+
     LaunchedEffect(state.deleted) {
         if (state.deleted) onBack()
     }
@@ -39,7 +45,6 @@ fun ReceivedDetailRoute(
                 contact = contact,
                 note = state.note,
                 onNoteChange = viewModel::onNoteChange,
-                onSaveNote = viewModel::saveNote,
                 onDelete = viewModel::delete,
                 onBack = onBack,
             )

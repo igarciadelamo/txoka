@@ -123,7 +123,12 @@ fun ShareScreen(
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (profile == null) {
-                    EmptyHub(onCreateCard = onCreateCard, onScanQr = onScanQr)
+                    EmptyHub(
+                        nfc = nfc,
+                        onCreateCard = onCreateCard,
+                        onScanQr = onScanQr,
+                        onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
+                    )
                 } else {
                     HubContent(
                         profile = profile,
@@ -346,7 +351,7 @@ private fun RoleOption(label: String, selected: Boolean, onClick: () -> Unit, mo
 }
 
 @Composable
-private fun EmptyHub(onCreateCard: () -> Unit, onScanQr: () -> Unit) {
+private fun EmptyHub(nfc: NfcStatus, onCreateCard: () -> Unit, onScanQr: () -> Unit, onOpenNfcSettings: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -354,14 +359,26 @@ private fun EmptyHub(onCreateCard: () -> Unit, onScanQr: () -> Unit) {
     ) {
         EmptyIllustration()
         Text(
-            text = stringResource(R.string.hub_empty_title),
+            text = stringResource(
+                when (nfc) {
+                    NfcStatus.Enabled -> R.string.hub_empty_title
+                    NfcStatus.Disabled -> R.string.nfc_disabled_title
+                    NfcStatus.Unavailable -> R.string.nfc_unavailable_title
+                },
+            ),
             modifier = Modifier.padding(top = Spacing.sm),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = stringResource(R.string.hub_empty_body),
+            text = stringResource(
+                when (nfc) {
+                    NfcStatus.Enabled -> R.string.hub_empty_body
+                    NfcStatus.Disabled -> R.string.hub_empty_nfc_off_body
+                    NfcStatus.Unavailable -> R.string.nfc_unavailable_body
+                },
+            ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -371,6 +388,11 @@ private fun EmptyHub(onCreateCard: () -> Unit, onScanQr: () -> Unit) {
             onClick = onCreateCard,
             modifier = Modifier.padding(top = Spacing.md),
         )
+        if (nfc == NfcStatus.Disabled) {
+            TextButton(onClick = onOpenNfcSettings) {
+                Text(text = stringResource(R.string.action_open_settings))
+            }
+        }
         QrScanAction(onScanQr)
     }
 }
@@ -495,7 +517,7 @@ private fun ShareScreenNoCardPreview() {
             profile = null,
             role = ShareRoleState(role = ShareRole.Receive),
             requireUnlock = false,
-            nfc = NfcStatus.Unavailable,
+            nfc = NfcStatus.Enabled,
             onOpenReceived = {},
             onOpenSettings = {},
             onCreateCard = {},

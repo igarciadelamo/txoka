@@ -64,7 +64,10 @@ private val CardBorderDash = 8.dp
  * Content colour that reads on top of the card gradient, mirrored by the hub overlay actions.
  */
 fun Profile.cardContentColor(): Color =
-    (card.appearance?.name?.effectiveColor ?: CardContrast.contentColor(card)).toComposeColor()
+    card.appearance?.name?.effectiveColor?.toComposeColor() ?: card.cardContentColor()
+
+/** Initials in the received list and incoming sheet sit on a plain palette gradient. */
+fun CardPalette.cardContentColor(): Color = CardContrast.contentColor(this).toComposeColor()
 
 /** Translucent decoration that never lowers the contrast of [cardContentColor]. */
 fun Profile.cardOverlayTint(): Color = if (cardContentColor() == Color.White) Color.Black else Color.White

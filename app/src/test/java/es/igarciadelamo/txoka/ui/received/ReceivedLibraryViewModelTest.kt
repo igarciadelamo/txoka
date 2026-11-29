@@ -47,7 +47,7 @@ class ReceivedLibraryViewModelTest {
     @Test
     fun `categories and manual order survive search and sender updates`() = runTest {
         val repository = FakeReceivedContactRepository(contacts)
-        val viewModel = ReceivedListViewModel(repository, FakeLibraryOrganizationRepository(organization))
+        val viewModel = libraryViewModel(repository, FakeLibraryOrganizationRepository(organization))
         collect(viewModel)
         assertEquals(listOf(2L, 1L, 3L), viewModel.state.value.contacts.map { it.id })
         assertEquals(listOf(2L, 1L), viewModel.state.value.sections.first().contacts.map { it.id })
@@ -65,7 +65,7 @@ class ReceivedLibraryViewModelTest {
 
     @Test
     fun `favorite and recent filters preserve complete underlying library`() = runTest {
-        val viewModel = ReceivedListViewModel(
+        val viewModel = libraryViewModel(
             FakeReceivedContactRepository(contacts),
             FakeLibraryOrganizationRepository(organization.copy(cardOrder = mapOf(category.id to listOf(1, 2)))),
         )
@@ -90,7 +90,7 @@ class ReceivedLibraryViewModelTest {
     @Test
     fun `organization actions update categories order favorites and mode`() = runTest {
         val library = FakeLibraryOrganizationRepository()
-        val viewModel = ReceivedListViewModel(FakeReceivedContactRepository(contacts), library)
+        val viewModel = libraryViewModel(FakeReceivedContactRepository(contacts), library)
         collect(viewModel)
         viewModel.onSaveCategory(category)
         advanceUntilIdle()
@@ -116,12 +116,12 @@ class ReceivedLibraryViewModelTest {
         val other = category.copy(id = "study", name = "Study", icon = LibraryCategoryIcon.STUDY)
         val library = FakeLibraryOrganizationRepository(organization.copy(categories = listOf(category, other)))
         val repository = FakeReceivedContactRepository(contacts)
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         collect(viewModel)
         viewModel.onReorderCategories(listOf(other.id, category.id))
         advanceUntilIdle()
         assertEquals(listOf(other, category), viewModel.state.value.organization.categories)
-        val reopened = ReceivedListViewModel(repository, library)
+        val reopened = libraryViewModel(repository, library)
         collect(reopened)
         assertEquals(listOf(other, category, null), reopened.state.value.sections.map { it.category })
         assertEquals(listOf(2L, 1L), reopened.state.value.sections[1].contacts.map { it.id })
@@ -131,7 +131,7 @@ class ReceivedLibraryViewModelTest {
     fun `clear and undo restore ids categories order favorites and notes`() = runTest {
         val repository = FakeReceivedContactRepository(contacts.map { it.copy(note = "Private note") })
         val library = FakeLibraryOrganizationRepository(organization)
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         collect(viewModel)
         viewModel.clearLibrary()
         advanceUntilIdle()
@@ -153,7 +153,7 @@ class ReceivedLibraryViewModelTest {
         val library = FakeLibraryOrganizationRepository(
             organization.copy(assignments = organization.assignments + (99L to category.id), favorites = setOf(1, 99)),
         )
-        val viewModel = ReceivedListViewModel(FakeReceivedContactRepository(contacts), library)
+        val viewModel = libraryViewModel(FakeReceivedContactRepository(contacts), library)
         collect(viewModel)
         assertFalse(99L in viewModel.state.value.organization.assignments)
         assertEquals(setOf(1L), viewModel.state.value.organization.favorites)
@@ -165,7 +165,7 @@ class ReceivedLibraryViewModelTest {
             override suspend fun deleteAll(): List<ReceivedContact> = throw IOException("Disk unavailable")
         }
         val library = FakeLibraryOrganizationRepository(organization)
-        val viewModel = ReceivedListViewModel(repository, library)
+        val viewModel = libraryViewModel(repository, library)
         val events = errors(viewModel)
         collect(viewModel)
         viewModel.clearLibrary()
@@ -182,7 +182,7 @@ class ReceivedLibraryViewModelTest {
             override suspend fun assign(contactId: Long, categoryId: String?) =
                 throw IllegalArgumentException("Missing")
         }
-        val viewModel = ReceivedListViewModel(FakeReceivedContactRepository(contacts), library)
+        val viewModel = libraryViewModel(FakeReceivedContactRepository(contacts), library)
         val events = errors(viewModel)
         collect(viewModel)
         viewModel.onViewModeChange(LibraryViewMode.LIST)
