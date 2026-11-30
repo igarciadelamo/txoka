@@ -19,20 +19,50 @@ All notable changes to Txoka are recorded here. The format follows
 - Local appearance persistence, Room schema 3 migration, motion controls and a landscape-aware
   full-screen card viewer.
 - Appearance contract and browser design reference.
-- Offline QR sharing with the contact's supported appearance: double-tap a card or use **Show QR**
-  to flip it over, retaining the chosen style behind a centred black-and-white QR code.
+- Separate Leisure and Work cards with independent contact details and artwork. Existing personal
+  cards start in Leisure. Save the selected card as a QR PNG or restore it from an image.
+- Double-tap your personal card or use **Show QR** to flip it in place. Received cards open
+  on their front and have no QR sharing or export action.
 - QR scanning with CameraX and bundled ZXing, plus image import through the system file picker.
   Optional camera permission is requested only after **Use camera**; image import needs no camera
   or storage permission. Contacts still require confirmation and private notes are not shared.
 - QR-only profiles up to 2,048 UTF-8 vCard bytes. Profiles above the unchanged 768-byte NFC message
   cap can be saved with a warning; HCE clears the previous card instead of serving stale data.
 - Received-card Cover Flow with a frontal active card, angled static neighbours, swipe snapping,
-  previous/next actions and a category-colour backdrop that interpolates while dragging.
+  previous/next actions and a category-colour backdrop that fades into a reflective black floor.
 - Category shelves and searchable list alternatives, favourites, and private category names,
-  icons, flat/gradient colours, category/card ordering and moves. Organisation uses a separate
-  local DataStore; Room and the NFC/QR formats are unchanged.
+  icons, flat/gradient colours, category/card ordering and moves. Filter any view by category.
+  Organisation uses a separate local DataStore; Room and the NFC/QR formats are unchanged.
 - An immersive landscape viewer that fits the physical card ratio to the available height and
   keeps movement, QR and close controls beside the card.
+
+## [1.1.0] - 2026-11-30
+
+`versionCode` 2. The Room schema stays at version 2, so updating keeps the card, the library and the
+notes.
+
+### Added
+
+- **Receive without a card.** A phone with no card listens instead of offering to send, says it is
+  ready to receive and still offers to create the card. Creating one switches the hub back to Send.
+- **Receive a card** in the empty library, which returns to the hub in Receive mode.
+- **Undo** deleting a single received contact from the snackbar.
+
+### Changed
+
+- Library search ignores accents and matches phone numbers by digits, so `jose` finds `José` and
+  `600112233` finds `+34 600 11 22 33`.
+- The received-card note saves when leaving the screen; the save button is gone.
+- Social links on a received card say they open outside the app.
+- Settings hides the sharing group when there is no card.
+
+### Fixed
+
+- Card initials stay readable on every palette, including dark cards.
+- Incoming vCards are sanitised before they are queued.
+- The hub keeps listening without a card: a received card no longer opens a return offer that has
+  nothing to send and stops reading for a minute.
+- The hub keeps the screen on while NFC is enabled, with or without a card.
 
 ## [1.0.0] - 2026-11-12
 
@@ -87,3 +117,4 @@ First public release. `versionCode` 1, minimum Android 8.0 (API 26), Room schema
 - Open-source licence: GPL-3.0-only, with third-party notices in `THIRD_PARTY_NOTICES.md`.
 
 [1.0.0]: https://github.com/igarciadelamo/txoka/releases/tag/v1.0.0
+[1.1.0]: https://github.com/igarciadelamo/txoka/releases/tag/v1.1.0

@@ -80,7 +80,7 @@ The organiser previews category edits locally before confirmation. It also suppo
 category ordering, moving cards between categories and marking favourites.
 
 `library_organization` is a separate preferences DataStore for categories, ordering, assignments,
-favourites and view mode. This revision adds no Room schema change and no profile, NFC or QR
+favourites and view mode. Library organisation adds no Room schema change and no profile, NFC or QR
 field. Library category names, icons and colours, card order and favourites never enter STYLE,
 legacy accent fields or the contact vCard. The 768-byte NDEF and 2,048-byte QR budgets are unchanged.
 

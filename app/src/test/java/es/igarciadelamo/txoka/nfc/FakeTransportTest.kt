@@ -1,6 +1,9 @@
 package es.igarciadelamo.txoka.nfc
 
+import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ShareRole
+import es.igarciadelamo.txoka.testing.FakeProfileRepository
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,7 +15,7 @@ class FakeTransportTest {
     @Test
     fun `demo card survives the ndef and vcard round trip`() = runTest {
         val incomingCards = IncomingCards()
-        val transport = FakeTransport(incomingCards, ShareRoleController(backgroundScope))
+        val transport = FakeTransport(incomingCards, ShareRoleController(FakeProfileRepository(), backgroundScope))
 
         transport.emitDemoCard()
 
@@ -32,7 +35,7 @@ class FakeTransportTest {
     @Test
     fun `queues two cards from different senders`() = runTest {
         val incomingCards = IncomingCards()
-        val transport = FakeTransport(incomingCards, ShareRoleController(backgroundScope))
+        val transport = FakeTransport(incomingCards, ShareRoleController(FakeProfileRepository(), backgroundScope))
 
         transport.emitDemoCards()
 
@@ -44,18 +47,22 @@ class FakeTransportTest {
 
     @Test
     fun `a demo card arms the return offer while receiving`() = runTest {
-        val roles = ShareRoleController(backgroundScope)
+        val roles = ShareRoleController(
+            FakeProfileRepository(Profile(name = "Isidro", phone = "+34600123456")),
+            backgroundScope,
+        )
         roles.select(ShareRole.Receive)
         val transport = FakeTransport(IncomingCards(), roles)
 
         transport.emitDemoCard()
+        runCurrent()
 
         assertTrue(roles.state.value.returning)
     }
 
     @Test
     fun `a demo card leaves the send role alone`() = runTest {
-        val roles = ShareRoleController(backgroundScope)
+        val roles = ShareRoleController(FakeProfileRepository(), backgroundScope)
         val transport = FakeTransport(IncomingCards(), roles)
 
         transport.emitDemoCard()

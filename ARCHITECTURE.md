@@ -40,9 +40,10 @@ added black legibility scrim. The reference, edited PNGs and provenance are kept
 - Which phone acts as the card is a controller race, so the hub picks the role: **Send** advertises
   the card with host card emulation, **Receive** only listens through reader mode. The role lives in
   memory and starts on Send at every launch.
-- After receiving a card while in Receive, the phone offers its own card for 60 seconds so the
+- After receiving a card while in Receive, a phone that has a card offers it for 60 seconds so the
   other phone can read it back on a second tap. The offer is one shot, which is what stops two
-  phones from bouncing cards forever.
+  phones from bouncing cards forever. A phone without a card keeps listening instead, because it
+  has nothing to offer.
 - An optional setting requires the device to be unlocked before the card is served.
 - When the device has no NFC hardware, the app explains the limitation and hides the sharing
   controls instead of failing silently. QR sharing and image import remain available.

@@ -22,7 +22,10 @@ class NdefHceTransportTest {
     private val publisher = HceCardPublisher(
         profileRepository = FakeProfileRepository(Profile(name = "Isidro")),
         settingsRepository = FakeShareSettingsRepository(),
-        roles = ShareRoleController(CoroutineScope(Dispatchers.Unconfined)),
+        roles = ShareRoleController(
+            FakeProfileRepository(Profile(name = "Isidro")),
+            CoroutineScope(Dispatchers.Unconfined),
+        ),
         responder = responder,
         scope = CoroutineScope(Dispatchers.Unconfined),
     )

@@ -12,7 +12,7 @@ received. It is local-first: no backend, no account and no `INTERNET` permission
 - Hilt for DI, coroutines/Flow, Room for received contacts, DataStore for profile/settings and
   private library organization, libphonenumber for phone handling, Manrope as the bundled font.
 - Packages: `ui/`, `domain/`, `data/`, `nfc/`, `di/`.
-- Version 1.0 (`versionCode = 1`). Room database version 3; the schema is exported to
+- Version 1.1 (`versionCode = 2`). Room database version 3; the schema is exported to
   `app/schemas/` and committed, and every version bump must ship a real `Migration` (release builds
   have no destructive fallback).
 
@@ -45,7 +45,7 @@ baseline at `3d7ce41` are recorded in `TESTING.md`.
   variants, R8 release assembly, Detekt and ktlint passed.
 - `d9c1c01` also corrects production `ALPHA_8` SVG composition: the palette shader is painted
   through mask coverage, leaving uncovered material pixels untouched. The ARGB path remains
-  available and the painter state resets before subsequent layers. The repository has 19 permanent
+  available and the painter state resets before subsequent layers. That revision had 19 permanent
   instrumented cases, including a 20 SVG × 3 material × 3 pose matrix. All 19 plus the separate
   capture flow passed on API 35 in run `45043218637`: 20 cases, 22 raw screenshots and five
   independently decoded QR screens. The [library evidence gallery](store/screenshots/library/README.md)
@@ -57,6 +57,12 @@ baseline at `3d7ce41` are recorded in `TESTING.md`.
   combinations and both tilt axes; a controlled Canvas allocation failure recovered without a
   page reload. These browser checks do not establish behaviour in Brave on a physical phone.
 - Remaining backlog: vCard-file sharing and SAF export/import of the received library.
+- The 30 November feedback adds independent Leisure/Work cards, personal QR PNG export/restore,
+  received-card QR exclusion, fixed-position QR flips, reflected card stages and category filtering
+  in all library views. After integrating main's 1.1 release, 393 debug and 402 preview JVM tests
+  pass, as do the 95% Kover gate, Detekt, ktlint and debug/release lint. All 39 instrumented cases
+  compile; the nine new cases still need device execution. No new APK was assembled. Preserve
+  the user's build pause until they request the next APK.
 
 ## Non-negotiable rules
 
@@ -197,8 +203,9 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   Send emulates with foreground dispatch and the preferred HCE service. The role is session only, in
   memory, and resets to Send.
   After a card arrives while receiving, the phone offers its own for 60 s with a Cancel action and a
-  live countdown. The window runs on the real clock, so it keeps counting while the app is in the
-  background and the countdown only shows the time that is actually left.
+  live countdown. Only a phone with a card arms the window; without one it keeps listening. The
+  window runs on the real clock, so it keeps counting while the app is in the background and the
+  countdown only shows the time that is actually left.
 - Editor: back discards (there is no Discard button), the footer is a single full-width Save, and
   "Delete card" lives in the app-bar overflow menu with a confirmation dialog.
 - Legacy cards use a two-colour gradient and WCAG foreground. Appearance V1 adds background,

@@ -31,7 +31,10 @@ class SettingsViewModelTest {
             settingsRepository = FakeShareSettingsRepository(),
             receivedRepository = FakeReceivedContactRepository(),
             nfcAvailability = FakeNfcAvailability(),
-            fakeTransport = FakeTransport(IncomingCards(), ShareRoleController(backgroundScope)),
+            fakeTransport = FakeTransport(
+                IncomingCards(),
+                ShareRoleController(FakeProfileRepository(), backgroundScope),
+            ),
         )
         advanceUntilIdle()
 
@@ -55,7 +58,10 @@ class SettingsViewModelTest {
             ),
             receivedRepository = FakeReceivedContactRepository(),
             nfcAvailability = FakeNfcAvailability(),
-            fakeTransport = FakeTransport(IncomingCards(), ShareRoleController(backgroundScope)),
+            fakeTransport = FakeTransport(
+                IncomingCards(),
+                ShareRoleController(FakeProfileRepository(), backgroundScope),
+            ),
         )
         advanceUntilIdle()
 
@@ -71,7 +77,10 @@ class SettingsViewModelTest {
             settingsRepository = FakeShareSettingsRepository(),
             receivedRepository = FakeReceivedContactRepository(),
             nfcAvailability = FakeNfcAvailability(),
-            fakeTransport = FakeTransport(IncomingCards(), ShareRoleController(backgroundScope)),
+            fakeTransport = FakeTransport(
+                IncomingCards(),
+                ShareRoleController(FakeProfileRepository(), backgroundScope),
+            ),
         )
         advanceUntilIdle()
 
@@ -89,7 +98,10 @@ class SettingsViewModelTest {
             settingsRepository = FakeShareSettingsRepository(),
             receivedRepository = FakeReceivedContactRepository(),
             nfcAvailability = availability,
-            fakeTransport = FakeTransport(IncomingCards(), ShareRoleController(backgroundScope)),
+            fakeTransport = FakeTransport(
+                IncomingCards(),
+                ShareRoleController(FakeProfileRepository(), backgroundScope),
+            ),
         )
         advanceUntilIdle()
 
@@ -108,7 +120,10 @@ class SettingsViewModelTest {
                 listOf(ReceivedContact(id = 1, name = "Marta"), ReceivedContact(id = 2, name = "Luis")),
             ),
             nfcAvailability = FakeNfcAvailability(),
-            fakeTransport = FakeTransport(IncomingCards(), ShareRoleController(backgroundScope)),
+            fakeTransport = FakeTransport(
+                IncomingCards(),
+                ShareRoleController(FakeProfileRepository(), backgroundScope),
+            ),
         )
         advanceUntilIdle()
 

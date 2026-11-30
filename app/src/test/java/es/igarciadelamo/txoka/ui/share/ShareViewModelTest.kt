@@ -32,7 +32,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             repository,
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(repository, backgroundScope),
             FakeNfcAvailability(),
         )
         viewModel.selectSlot(PersonalCardSlot.WORK)
@@ -58,7 +58,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             FakeProfileRepository(),
             repository,
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()
@@ -71,7 +71,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             FakeProfileRepository(Profile(name = "Isidro", phone = "+34600123456")),
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()
@@ -85,7 +85,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             FakeProfileRepository(),
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()
@@ -99,7 +99,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             repository,
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()
@@ -113,7 +113,7 @@ class ShareViewModelTest {
 
     @Test
     fun `selects the role`() = runTest {
-        val roles = ShareRoleController(backgroundScope)
+        val roles = ShareRoleController(FakeProfileRepository(), backgroundScope)
         val viewModel = ShareViewModel(
             FakeProfileRepository(),
             FakeShareSettingsRepository(),
@@ -130,9 +130,10 @@ class ShareViewModelTest {
 
     @Test
     fun `cancels the return offer`() = runTest {
-        val roles = ShareRoleController(backgroundScope)
+        val repository = FakeProfileRepository(Profile(name = "Isidro", phone = "+34600123456"))
+        val roles = ShareRoleController(repository, backgroundScope)
         val viewModel = ShareViewModel(
-            FakeProfileRepository(),
+            repository,
             FakeShareSettingsRepository(),
             roles,
             FakeNfcAvailability(),
@@ -156,7 +157,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             FakeProfileRepository(Profile(name = "Isidro", phone = "+34600123456")),
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()
@@ -174,7 +175,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             FakeProfileRepository(),
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             availability,
         )
         advanceUntilIdle()
@@ -191,7 +192,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             FakeProfileRepository(),
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             availability,
         )
         advanceUntilIdle()
@@ -217,7 +218,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             repository,
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()
@@ -233,7 +234,7 @@ class ShareViewModelTest {
         val viewModel = ShareViewModel(
             repository,
             FakeShareSettingsRepository(),
-            ShareRoleController(backgroundScope),
+            ShareRoleController(FakeProfileRepository(), backgroundScope),
             FakeNfcAvailability(),
         )
         advanceUntilIdle()

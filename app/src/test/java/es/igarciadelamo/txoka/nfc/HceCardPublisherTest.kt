@@ -66,7 +66,7 @@ class HceCardPublisherTest {
 
     @Test
     fun `start follows the share role`() = runTest {
-        val roles = ShareRoleController(backgroundScope)
+        val roles = ShareRoleController(FakeProfileRepository(profile), backgroundScope)
         val responder = HceResponder()
         HceCardPublisher(
             profileRepository = FakeProfileRepository(profile),
@@ -91,7 +91,7 @@ class HceCardPublisherTest {
         HceCardPublisher(
             profileRepository = repository,
             settingsRepository = FakeShareSettingsRepository(),
-            roles = ShareRoleController(backgroundScope),
+            roles = ShareRoleController(repository, backgroundScope),
             responder = responder,
             scope = backgroundScope,
         ).start()
@@ -132,7 +132,7 @@ class HceCardPublisherTest {
         val publisher = HceCardPublisher(
             profileRepository = repository,
             settingsRepository = FakeShareSettingsRepository(),
-            roles = ShareRoleController(backgroundScope),
+            roles = ShareRoleController(repository, backgroundScope),
             responder = responder,
             scope = backgroundScope,
         )
@@ -153,7 +153,8 @@ class HceCardPublisherTest {
     ) = HceCardPublisher(
         profileRepository = FakeProfileRepository(profile),
         settingsRepository = FakeShareSettingsRepository(settings),
-        roles = ShareRoleController(CoroutineScope(Dispatchers.Unconfined)).apply { select(role) },
+        roles = ShareRoleController(FakeProfileRepository(profile), CoroutineScope(Dispatchers.Unconfined))
+            .apply { select(role) },
         responder = responder,
         scope = CoroutineScope(Dispatchers.Unconfined),
     )

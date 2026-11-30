@@ -77,6 +77,11 @@ report is written to `app/build/reports/kover/htmlDebug/index.html`.
 
 ## Instrumented tests
 
+The current source contains 39 permanent instrumented tests. The nine latest cases cover
+personal-card layout and QR flips, received-card QR exclusion, floor reflections and personal
+QR PNG round trips. They compile, but their emulator/device execution is pending the next
+requested APK build. Do not treat compilation or the older runs below as execution of these cases.
+
 `ReceivedContactDaoTest` covers ordering, match lookup and note/delete queries against an
 in-memory Room database. It also checks transactional clear/restore with the original contact IDs,
 preservation of a contact arriving after clear, and complete batch rollback on an ID conflict.
@@ -90,7 +95,7 @@ compares production `ALPHA_8` with ARGB masks, including partial coverage and un
 `NativeSvgMaterialIntegrationTest` uses all 20 supplied SVGs with three real material textures
 and three poses: **180 combinations**. It checks exact preservation of uncovered pixels, visible
 mosaic ink, retained material detail and independent X/Y light response.
-The repository has **19 permanent instrumented tests**: eight DAO, two migration, two mosaic,
+The `d9c1c01` baseline had **19 permanent instrumented tests**: eight DAO, two migration, two mosaic,
 six material and one SVG/material matrix. All 19 plus the separate capture flow passed on
 Android 15 / API 35 at app source `d9c1c01` in run `45043218637`: **20 actual runner cases**.
 The [library evidence gallery](store/screenshots/library/README.md) retains 22 raw screenshots,
@@ -219,6 +224,20 @@ resizing or replacing the displayed code.
 Camera permission/denial and SAF image-import flows on real devices, physical NFC interoperability,
 physical sensor response and wider composed visual/accessibility checks remain pending. The emulator
 run and its captured scenes do not establish these remaining device results.
+
+## Personal-card and library feedback verification — 30 November 2026
+
+After integrating the 1.1 release and its no-card NFC receive fix, the debug and preview JVM
+suites pass **393 tests in 55 suites** and **402 tests in 56 suites**, respectively, with no
+failures, errors or skips. They cover independent Leisure/Work persistence, editing and restore
+targets, stale-restore rejection, active-card HCE publication, no return offer for an empty active
+slot, category filtering and QR restoration with the authored Unicode fields and style intact.
+The NFC and QR codecs and their existing budget/fallback regressions remain unchanged.
+
+The 95% Kover gate, Detekt, ktlint, debug/release lint and Android-test Kotlin compilation pass.
+No APK was assembled for this feedback revision, and its instrumented cases have not run.
+The last delivered APK remains `594cf95`; it predates these fixes. Check the following flows on
+the next requested build before treating their visual behaviour as verified.
 
 ## Library and landscape regression checks
 
