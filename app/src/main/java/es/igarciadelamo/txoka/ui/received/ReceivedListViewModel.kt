@@ -9,6 +9,7 @@ import es.igarciadelamo.txoka.domain.library.LibraryOrganization
 import es.igarciadelamo.txoka.domain.library.LibraryOrganizationRepository
 import es.igarciadelamo.txoka.domain.library.LibraryOrganizationSnapshot
 import es.igarciadelamo.txoka.domain.library.LibraryViewMode
+import es.igarciadelamo.txoka.domain.library.UNCATEGORIZED_CATEGORY_ID
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import es.igarciadelamo.txoka.domain.received.ReceivedContactRepository
 import es.igarciadelamo.txoka.domain.received.matchesSearch
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,6 +47,7 @@ data class ReceivedListUiState(
     val organization: LibraryOrganization = LibraryOrganization(),
     val sections: List<LibrarySection> = emptyList(),
     val filter: LibraryFilter = LibraryFilter.ALL,
+    val categoryFilterId: String? = null,
 ) {
     val libraryCount: Int get() = allContacts.size
 }
@@ -55,6 +58,8 @@ sealed interface ReceivedListEvent {
     data object DeleteRestoreFailed : ReceivedListEvent
     data object RestoreFailed : ReceivedListEvent
 }
+
+private data class LibrarySelection(val filter: LibraryFilter = LibraryFilter.ALL, val categoryId: String? = null)
 
 private data class LibraryRestore(
     val contacts: List<ReceivedContact>,
@@ -70,7 +75,7 @@ class ReceivedListViewModel @Inject constructor(
     nfcAvailability: NfcAvailability,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
-    private val filter = MutableStateFlow(LibraryFilter.ALL)
+    private val filters = MutableStateFlow(LibrarySelection())
     private var pendingRestores = emptyList<LibraryRestore>()
     private var singleRestore: LibraryRestore? = null
     private val operationMutex = Mutex()
@@ -84,22 +89,27 @@ class ReceivedListViewModel @Inject constructor(
         repository.contacts,
         query,
         organizationRepository.organization,
-        filter,
+        filters,
         nfcAvailability.stateChanges(),
     ) { contacts, search, organization, selection, nfc ->
+        val categoryId = selection.categoryId?.takeIf { id ->
+            id == UNCATEGORIZED_CATEGORY_ID || organization.categories.any { it.id == id }
+        }
         val matches = contacts.filter { contact ->
             contact.matchesSearch(search) &&
-                (selection != LibraryFilter.FAVORITES || contact.id in organization.favorites)
+                (selection.filter != LibraryFilter.FAVORITES || contact.id in organization.favorites)
         }
-        val sections = librarySections(matches, organization).map { section ->
-            if (selection == LibraryFilter.RECENT) {
+        val sections = librarySections(matches, organization).filter { section ->
+            categoryId == null || (section.category?.id ?: UNCATEGORIZED_CATEGORY_ID) == categoryId
+        }.map { section ->
+            if (selection.filter == LibraryFilter.RECENT) {
                 section.copy(contacts = section.contacts.sortedByDescending(ReceivedContact::receivedAt))
             } else {
                 section
             }
         }
         val ordered = sections.flatMap { it.contacts }.let {
-            if (selection == LibraryFilter.RECENT) it.sortedByDescending(ReceivedContact::receivedAt) else it
+            if (selection.filter == LibraryFilter.RECENT) it.sortedByDescending(ReceivedContact::receivedAt) else it
         }
         ReceivedListUiState(
             query = search,
@@ -111,7 +121,8 @@ class ReceivedListViewModel @Inject constructor(
             allContacts = contacts,
             organization = organization,
             sections = sections,
-            filter = selection,
+            filter = selection.filter,
+            categoryFilterId = categoryId,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ReceivedListUiState())
 
@@ -124,7 +135,11 @@ class ReceivedListViewModel @Inject constructor(
     }
 
     fun onFilterChange(value: LibraryFilter) {
-        filter.value = value
+        filters.update { it.copy(filter = value) }
+    }
+
+    fun onCategoryFilterChange(id: String?) {
+        filters.update { it.copy(categoryId = id) }
     }
 
     fun onViewModeChange(mode: LibraryViewMode) {
@@ -136,7 +151,10 @@ class ReceivedListViewModel @Inject constructor(
     }
 
     fun onDeleteCategory(id: String) {
-        updateLibrary { organizationRepository.deleteCategory(id) }
+        updateLibrary {
+            organizationRepository.deleteCategory(id)
+            filters.update { if (it.categoryId == id) it.copy(categoryId = null) else it }
+        }
     }
 
     fun onReorderCategories(ids: List<String>) {

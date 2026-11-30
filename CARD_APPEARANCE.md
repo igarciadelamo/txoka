@@ -68,25 +68,26 @@ and sharing. Controls outside the face follow the system font scale.
 Received cards reuse their stored contact and appearance in three views: Cover Flow by default,
 category shelves, and a searchable list. The active Cover Flow card faces forward; neighbouring
 cards are angled static previews. Swiping snaps to a card, with explicit previous/next controls as
-an alternative. Only the active visible card runs motion/effects. Opening it uses the same
-full-screen renderer and generates the QR from that selected contact and supported appearance.
+an alternative. Only the active visible card runs motion and effects. Opening a received card
+enlarges its front. Its detail and viewer omit the QR flip, accessibility action and file export.
 
 Categories are private organisation, distinct from the card's mosaic catalogue categories. A
 library category has a name, icon and flat or two-colour gradient background. Its colours drive
-the Cover Flow backdrop: fractional pager movement interpolates between neighbouring categories,
-with no colour change between cards in the same category. Category editing previews the draft
-locally before confirmation; cards and categories can be reordered, cards moved and favourites set.
+the upper Cover Flow backdrop, which blends down into a black floor. A vertically mirrored
+image of the card fades into that floor. Swiping interpolates the backdrop between categories.
+The category filter applies to Cover Flow, shelves and list alongside search and favourites.
+The organiser previews category edits locally before confirmation. It also supports card and
+category ordering, moving cards between categories and marking favourites.
 
 `library_organization` is a separate preferences DataStore for categories, ordering, assignments,
 favourites and view mode. This revision adds no Room schema change and no profile, NFC or QR
 field. Library category names, icons and colours, card order and favourites never enter STYLE,
 legacy accent fields or the contact vCard. The 768-byte NDEF and 2,048-byte QR budgets are unchanged.
 
-Portrait and landscape keep the ISO ID-1 ratio. The immersive landscape viewer fits the card to
-the available height and places movement, QR and close controls in a compact side rail. Rotation
-must preserve the selected card, open viewer, playback state and category draft. These are UI
-requirements; native results recorded below cover the earlier materials/QR source, not this
-library and immersive-viewer revision.
+Portrait and landscape keep the ISO ID-1 ratio. The landscape viewer fits the complete card
+above its reflection and reserves a separate area for controls. The library likewise clips its
+carousel to the space beside its controls. Rotation must preserve the selected card, open
+viewer, playback state and category draft.
 
 ## Transport and byte budget
 
@@ -128,10 +129,15 @@ ZXing version-38 symbol round-trip test, which passed on 21 November 2026 along 
 native camera may import the basic contact and ignore STYLE. Txoka's scanner restores supported
 appearance through the same strict codec and confirmation flow as NFC.
 
-Double-tap a card, or use the visible **Show QR** button or accessibility action, to flip it 180
+Double-tap your personal card, or use the visible **Show QR** button or accessibility action, to flip it 180
 degrees around its Y axis. The back retains the chosen style and centres a black-and-white QR
 with a four-module quiet zone and integer pixel modules. Double-tap the back or use the button to
 return. Private received-contact notes never enter the vCard.
+
+Leisure and Work are independent personal cards. Their selection is local and only the active
+personal card is offered for sharing. The PNG saved through Android's document picker carries its
+QR vCard. To restore it, choose the destination personal card and confirm the preview. An exported
+QR can be copied and read by anyone with the image. The vCard carries no proof of authorship.
 
 CameraX and bundled ZXing decode locally. **Use camera** requests optional camera access; importing
 an image through the system file picker needs neither camera nor storage permission. NFC and
@@ -267,8 +273,9 @@ capture flow passed in API 35 run `45043218637`: **20 actual runner cases**. Cap
 geometry, swipe/category behaviour, organizer edits and card/QR/pause state across rotation.
 The [library evidence gallery](store/screenshots/library/README.md) records the source binding,
 raw runner log, PNG hashes and layout bounds. Independent jsQR decoding of five whole screens
-preserves the own-card and received-card payloads across their respective views, including their
-colours and STYLE, without private library metadata. See `TESTING.md` for details and device limits.
+preserved the own-card and received-card payloads across their respective views in that revision.
+The captures predate the removal of QR display for received cards. See `TESTING.md` for details
+and device limits.
 
 The separate demo passes 216 Node cases in 20 files, including five regressions for bounded
 Canvas-resource recovery and independent thumbnail buffers. On the published version, Chromium

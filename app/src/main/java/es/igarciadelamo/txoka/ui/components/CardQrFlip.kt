@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -45,19 +46,18 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
-import com.google.zxing.qrcode.QRCodeWriter
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.protocol.QrVCardCodec
+import es.igarciadelamo.txoka.ui.qr.personalQrMatrix
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.Spacing
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 
 @Composable
@@ -106,8 +106,8 @@ internal fun CardQrFlip(
                     }
                 }
                 .graphicsLayer {
-                    rotationY = angle
-                    cameraDistance = 12f * density
+                    // Orthographic flip keeps the top and bottom edges fixed throughout the turn.
+                    scaleX = abs(cos(Math.toRadians(angle.toDouble()))).toFloat()
                 },
         ) {
             front(
@@ -120,33 +120,36 @@ internal fun CardQrFlip(
                     profile = profile,
                     motion = motion,
                     paused = paused,
-                    modifier = Modifier.matchParentSize().graphicsLayer { rotationY = 180f },
+                    modifier = Modifier.matchParentSize(),
                 )
             }
         }
-        if (showQrControls) CardQrControls(visible, available, label, toggle)
+        if (showQrControls) CardQrControls(visible, available, toggle)
     }
 }
 
 @Composable
-private fun CardQrControls(visible: Boolean, available: Boolean, label: String, toggle: () -> Unit) {
+internal fun CardQrToggle(visible: Boolean, available: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val show = stringResource(R.string.qr_show)
+    val hide = stringResource(R.string.qr_back_to_card)
+    TextButton(onClick = onClick, enabled = available, modifier = modifier) {
+        Box(contentAlignment = Alignment.Center) {
+            // Longer translations can wrap. Both faces reserve the same button height.
+            Text(if (visible) show else hide, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
+            Text(if (visible) hide else show)
+        }
+    }
+}
+
+@Composable
+internal fun CardQrControls(visible: Boolean, available: Boolean, toggle: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        TextButton(onClick = toggle, enabled = available, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(label)
-        }
-        if (!available) {
-            Text(
-                stringResource(R.string.qr_too_large),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        } else if (visible) {
-            Text(
-                stringResource(R.string.qr_shared_fields),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        CardQrToggle(visible, available, toggle, Modifier.align(Alignment.CenterHorizontally))
+        Text(
+            text = stringResource(if (available) R.string.qr_shared_fields else R.string.qr_too_large),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (available) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+        )
     }
 }
 
@@ -156,17 +159,7 @@ private fun CardQrBack(profile: Profile, motion: CardMotion?, paused: Boolean, m
     val pose = motion ?: rememberCardMotionController().motion
     val matrix by produceState<BitMatrix?>(null, profile) {
         value = withContext(Dispatchers.Default) {
-            QRCodeWriter().encode(
-                QrVCardCodec.encode(profile),
-                BarcodeFormat.QR_CODE,
-                0,
-                0,
-                mapOf(
-                    EncodeHintType.CHARACTER_SET to "UTF-8",
-                    EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
-                    EncodeHintType.MARGIN to QR_QUIET_ZONE_MODULES,
-                ),
-            )
+            personalQrMatrix(QrVCardCodec.encode(profile))
         }
     }
     CardFaceFrame(modifier) {
@@ -214,8 +207,6 @@ private fun QrModules(matrix: BitMatrix, modifier: Modifier) {
 }
 
 internal fun Profile.canShowQr(): Boolean = name.isNotBlank() && QrVCardCodec.fits(this)
-
-private const val QR_QUIET_ZONE_MODULES = 4
 
 @Preview(showBackground = true)
 @Composable

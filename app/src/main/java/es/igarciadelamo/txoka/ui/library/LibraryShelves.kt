@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -43,7 +46,9 @@ import androidx.compose.ui.unit.dp
 import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.library.LibraryCategoryIcon
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
-import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
+import es.igarciadelamo.txoka.ui.components.REFLECTED_CARD_RATIO
+import es.igarciadelamo.txoka.ui.components.ReflectedCard
+import es.igarciadelamo.txoka.ui.components.cardStageBackground
 import es.igarciadelamo.txoka.ui.components.contentWidth
 import es.igarciadelamo.txoka.ui.components.toComposeColor
 
@@ -72,10 +77,7 @@ private fun LibraryShelf(section: LibrarySection, onOpenCard: (ReceivedContact) 
     val surface = MaterialTheme.colorScheme.surface
     val colors = listOf(lerp(first, surface, .72f), lerp(second, surface, .72f))
     Column(
-        Modifier.fillMaxWidth().background(
-            Brush.linearGradient(colors),
-            RoundedCornerShape(24.dp),
-        ).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.horizontalGradient(colors)),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
@@ -102,22 +104,40 @@ private fun LibraryShelf(section: LibrarySection, onOpenCard: (ReceivedContact) 
                 Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        } else {
+            ShelfCards(section.contacts, first, second, onOpenCard)
         }
+    }
+}
+
+@Composable
+private fun ShelfCards(
+    contacts: List<ReceivedContact>,
+    first: Color,
+    second: Color,
+    onOpenCard: (ReceivedContact) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Color.Black)) {
+        val cardWidth = (maxWidth - 32.dp).coerceIn(1.dp, 288.dp)
+        Box(Modifier.fillMaxWidth().height(cardWidth / REFLECTED_CARD_RATIO).cardStageBackground(first, second))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(section.contacts, key = { it.id }) { contact ->
+            items(contacts, key = { it.id }) { contact ->
                 val description = stringResource(R.string.library_open_card, contact.name)
-                Column(Modifier.width(288.dp)) {
-                    Box(
-                        Modifier.fillMaxWidth().height(288.dp / PHYSICAL_CARD_RATIO)
-                            .clickable(role = Role.Button, onClick = { onOpenCard(contact) })
-                            .semantics { contentDescription = description },
-                    ) { LibraryCard(contact) }
+                Column(Modifier.width(cardWidth)) {
+                    ReflectedCard {
+                        LibraryCard(
+                            contact,
+                            modifier = Modifier.clickable(role = Role.Button, onClick = { onOpenCard(contact) })
+                                .semantics { contentDescription = description },
+                        )
+                    }
                     Text(
                         contact.name,
                         Modifier.padding(vertical = 8.dp),
+                        color = Color.White,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                     )

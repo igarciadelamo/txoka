@@ -78,6 +78,7 @@ fun ReceivedRoute(
         onReceive = onReceive,
         onBack = onBack,
         onFilterChange = viewModel::onFilterChange,
+        onCategoryFilterChange = viewModel::onCategoryFilterChange,
         onViewModeChange = viewModel::onViewModeChange,
         onSaveCategory = viewModel::onSaveCategory,
         onDeleteCategory = viewModel::onDeleteCategory,

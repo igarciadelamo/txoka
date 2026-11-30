@@ -2,11 +2,10 @@ package es.igarciadelamo.txoka.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,8 +19,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -49,11 +47,17 @@ import es.igarciadelamo.txoka.ui.theme.Spacing
 
 /** Uses the current window orientation without changing the activity's rotation policy. */
 @Composable
-fun CardViewer(profile: Profile, onDismiss: () -> Unit) {
+fun CardViewer(
+    profile: Profile,
+    allowQr: Boolean,
+    onDismiss: () -> Unit,
+    stageStart: Color? = null,
+    stageEnd: Color? = null,
+) {
     val motion = rememberCardMotionController()
     var paused by rememberSaveable { mutableStateOf(false) }
-    var qrVisible by rememberSaveable(profile) { mutableStateOf(false) }
-    val qrAvailable = remember(profile) { profile.canShowQr() }
+    var qrVisible by rememberSaveable(profile, allowQr) { mutableStateOf(false) }
+    val qrAvailable = allowQr && remember(profile) { profile.canShowQr() }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -64,16 +68,29 @@ fun CardViewer(profile: Profile, onDismiss: () -> Unit) {
                 .background(MaterialTheme.colorScheme.background),
         ) {
             CardViewerSystemBars(immersive = maxWidth > maxHeight)
-            CardViewerContent(
-                profile = profile,
-                motion = motion,
-                paused = paused,
-                qrVisible = qrVisible,
-                onQrVisibleChange = { qrVisible = it },
-                onPausedChange = { paused = it },
-                qrAvailable = qrAvailable,
-                onDismiss = onDismiss,
+            val actions: @Composable () -> Unit = {
+                ViewerActions(qrVisible, allowQr, qrAvailable, { qrVisible = it }, onDismiss)
+            }
+            val card: @Composable (Modifier) -> Unit = { modifier ->
+                CardPresentationStage(
+                    profile = profile,
+                    modifier = modifier,
+                    motion = motion.motion,
+                    paused = paused,
+                    allowQr = allowQr,
+                    qrVisible = qrVisible,
+                    onQrChange = { qrVisible = it },
+                    stageStart = stageStart,
+                    stageEnd = stageEnd,
+                )
+            }
+            ViewerLayout(
                 modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+                card = card,
+                actions = actions,
+                motionControls = { stacked ->
+                    AppearanceMotionControls(motion, paused, { paused = it }, stacked = stacked)
+                },
             )
         }
     }
@@ -119,58 +136,33 @@ private fun CardViewerSystemBars(immersive: Boolean) {
 }
 
 @Composable
-private fun CardViewerContent(
-    profile: Profile,
-    motion: CardMotionController,
-    paused: Boolean,
-    qrVisible: Boolean,
-    onQrVisibleChange: (Boolean) -> Unit,
-    onPausedChange: (Boolean) -> Unit,
-    qrAvailable: Boolean,
-    onDismiss: () -> Unit,
+private fun ViewerLayout(
     modifier: Modifier,
+    card: @Composable (Modifier) -> Unit,
+    actions: @Composable () -> Unit,
+    motionControls: @Composable (Boolean) -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier) {
         if (maxWidth > maxHeight) {
-            val controlsWidth = 112.dp
-            val availableWidth = (maxWidth - controlsWidth - Spacing.md - Spacing.sm * 2).coerceAtLeast(1.dp)
-            val availableHeight = (maxHeight - Spacing.xs * 2).coerceAtLeast(1.dp)
-            val cardWidth = minOf(availableWidth, availableHeight * PHYSICAL_CARD_RATIO)
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ViewerCard(
-                    profile,
-                    motion,
-                    paused,
-                    qrVisible,
-                    onQrVisibleChange,
-                    Modifier.width(cardWidth),
-                )
+            val railWidth = minOf(120.dp, maxWidth * .4f)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                card(Modifier.weight(1f).fillMaxHeight())
                 Column(
-                    Modifier.width(controlsWidth).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.width(railWidth).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically),
                 ) {
-                    ViewerActions(qrVisible, qrAvailable, onQrVisibleChange, onDismiss)
-                    AppearanceMotionControls(motion, paused, onPausedChange, stacked = true)
+                    actions()
+                    motionControls(true)
                 }
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
             ) {
-                ViewerActions(qrVisible, qrAvailable, onQrVisibleChange, onDismiss)
-                PortraitViewer(
-                    profile = profile,
-                    motion = motion,
-                    paused = paused,
-                    qrVisible = qrVisible,
-                    onQrChange = onQrVisibleChange,
-                    onPausedChange = onPausedChange,
-                    modifier = Modifier.weight(1f),
-                )
+                actions()
+                card(Modifier.fillMaxWidth().aspectRatio(REFLECTED_CARD_RATIO))
+                motionControls(false)
             }
         }
     }
@@ -179,6 +171,7 @@ private fun CardViewerContent(
 @Composable
 private fun ViewerActions(
     qrVisible: Boolean,
+    allowQr: Boolean,
     qrAvailable: Boolean,
     onQrChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -188,13 +181,8 @@ private fun ViewerActions(
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(
-            onClick = { onQrChange(!qrVisible) },
-            enabled = qrAvailable,
-            modifier = Modifier.weight(1f, fill = false),
-            contentPadding = PaddingValues(horizontal = 0.dp),
-        ) {
-            Text(stringResource(if (qrVisible) R.string.qr_back_to_card else R.string.qr_show))
+        if (allowQr) {
+            CardQrToggle(qrVisible, qrAvailable, { onQrChange(!qrVisible) }, Modifier.weight(1f, fill = false))
         }
         IconButton(onClick = onDismiss) {
             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.card_viewer_close))
@@ -202,47 +190,37 @@ private fun ViewerActions(
     }
 }
 
+/** The measured stage owns the card and its reflection. Its sibling controls keep their own layout space. */
 @Composable
-private fun PortraitViewer(
+internal fun CardPresentationStage(
     profile: Profile,
-    motion: CardMotionController,
-    paused: Boolean,
-    qrVisible: Boolean,
-    onQrChange: (Boolean) -> Unit,
-    onPausedChange: (Boolean) -> Unit,
     modifier: Modifier,
+    motion: CardMotion? = null,
+    paused: Boolean = false,
+    allowQr: Boolean = false,
+    qrVisible: Boolean = false,
+    onQrChange: (Boolean) -> Unit = {},
+    stageStart: Color? = null,
+    stageEnd: Color? = null,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val availableHeight = (maxHeight - 112.dp).coerceAtLeast(80.dp)
-        val cardWidth = minOf(maxWidth, availableHeight * PHYSICAL_CARD_RATIO)
-        Column(
-            Modifier.width(cardWidth).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            ViewerCard(profile, motion, paused, qrVisible, onQrChange, Modifier.fillMaxWidth())
-            AppearanceMotionControls(motion, paused, onPausedChange)
+    BoxWithConstraints(
+        modifier.cardStageBackground(
+            stageStart ?: profile.card.accent.toComposeColor(),
+            stageEnd ?: stageStart ?: profile.card.accent2.toComposeColor(),
+        ).padding(Spacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        val cardWidth = minOf(maxWidth, maxHeight * REFLECTED_CARD_RATIO)
+        ReflectedCard(Modifier.width(cardWidth)) {
+            ContactCard(
+                profile = profile,
+                motion = motion,
+                paused = paused,
+                qrEnabled = allowQr,
+                qrVisible = qrVisible,
+                onQrVisibleChange = onQrChange,
+                showQrControls = false,
+            )
         }
-    }
-}
-
-@Composable
-private fun ViewerCard(
-    profile: Profile,
-    motion: CardMotionController,
-    paused: Boolean,
-    qrVisible: Boolean,
-    onQrChange: (Boolean) -> Unit,
-    modifier: Modifier,
-) {
-    Box(modifier) {
-        ContactCard(
-            profile = profile,
-            motion = motion.motion,
-            paused = paused,
-            qrEnabled = true,
-            qrVisible = qrVisible,
-            onQrVisibleChange = onQrChange,
-            showQrControls = false,
-        )
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -64,9 +65,10 @@ import es.igarciadelamo.txoka.domain.profile.SocialHandle
 import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import es.igarciadelamo.txoka.ui.components.CardMotion
+import es.igarciadelamo.txoka.ui.components.CardPresentationStage
 import es.igarciadelamo.txoka.ui.components.CardViewer
-import es.igarciadelamo.txoka.ui.components.ContactCard
 import es.igarciadelamo.txoka.ui.components.Eyebrow
+import es.igarciadelamo.txoka.ui.components.REFLECTED_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.SocialIcon
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
 import es.igarciadelamo.txoka.ui.components.contentWidth
@@ -91,7 +93,7 @@ fun ReceivedDetailScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var viewerOpen by rememberSaveable { mutableStateOf(false) }
 
-    if (viewerOpen) CardViewer(profile = contact.toProfile(), onDismiss = { viewerOpen = false })
+    if (viewerOpen) CardViewer(profile = contact.toProfile(), allowQr = false, onDismiss = { viewerOpen = false })
 
     Column(
         modifier = modifier
@@ -183,9 +185,9 @@ private fun DetailContent(
             .padding(horizontal = Spacing.xl, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        ContactCard(
+        CardPresentationStage(
             profile = contact.toProfile(),
-            qrEnabled = true,
+            modifier = Modifier.fillMaxWidth().aspectRatio(REFLECTED_CARD_RATIO),
             motion = if (cardVisible) null else CardMotion(),
             paused = !cardVisible,
         )

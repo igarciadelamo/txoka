@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import es.igarciadelamo.txoka.domain.profile.CardPalette
+import es.igarciadelamo.txoka.domain.profile.PersonalCardSlot
 import es.igarciadelamo.txoka.domain.profile.PhoneCountries
 import es.igarciadelamo.txoka.domain.profile.PhoneCountry
 import es.igarciadelamo.txoka.domain.profile.PhoneNumbers
@@ -17,6 +18,7 @@ import es.igarciadelamo.txoka.domain.protocol.NdefMessage
 import es.igarciadelamo.txoka.domain.protocol.QrVCardCodec
 import es.igarciadelamo.txoka.domain.protocol.VCardSerializer
 import es.igarciadelamo.txoka.domain.protocol.toVCardPayload
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +43,7 @@ data class ProfileEditorUiState(
     val instagramError: Boolean = false,
     val contactError: Boolean = false,
     val isEditing: Boolean = false,
+    val slot: PersonalCardSlot? = null,
     val saved: Boolean = false,
     val deleted: Boolean = false,
 ) {
@@ -93,10 +96,12 @@ class ProfileEditorViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ProfileEditorUiState(country = deviceCountry))
     val uiState: StateFlow<ProfileEditorUiState> = _uiState.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            repository.profile.first()?.let { profile -> _uiState.update { it.withProfile(profile) } }
+    private val editingSlot = viewModelScope.async {
+        val opening = repository.activeCard.first()
+        _uiState.update { current ->
+            (opening.profile?.let { current.withProfile(it) } ?: current).copy(slot = opening.slot)
         }
+        opening.slot
     }
 
     fun onNameChange(value: String) {
@@ -172,7 +177,7 @@ class ProfileEditorViewModel @Inject constructor(
 
         val nameError = name.isEmpty()
         val phoneError = rawPhone.isNotEmpty() && phone == null
-        val emailError = email.isNotEmpty() && !EMAIL_PATTERN.matches(email)
+        val emailError = email.isNotEmpty() && !ProfileLimits.isValidEmail(email)
         val linkedin = SocialHandle.normalize(state.linkedin, SocialNetwork.LinkedIn)
         val instagram = SocialHandle.normalize(state.instagram, SocialNetwork.Instagram)
         val linkedinError = state.linkedin.isNotBlank() && linkedin == null
@@ -207,7 +212,7 @@ class ProfileEditorViewModel @Inject constructor(
         if (!QrVCardCodec.fits(profile)) return
 
         viewModelScope.launch {
-            repository.save(profile)
+            repository.save(profile, editingSlot.await())
             _uiState.update {
                 it.copy(
                     phone = phone.orEmpty(),
@@ -222,7 +227,7 @@ class ProfileEditorViewModel @Inject constructor(
 
     fun delete() {
         viewModelScope.launch {
-            repository.delete()
+            repository.delete(editingSlot.await())
             _uiState.update { it.copy(deleted = true) }
         }
     }
@@ -237,8 +242,4 @@ class ProfileEditorViewModel @Inject constructor(
         card = profile.card,
         isEditing = true,
     )
-
-    private companion object {
-        val EMAIL_PATTERN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
-    }
 }

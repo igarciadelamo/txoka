@@ -5,14 +5,18 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -33,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,12 +61,15 @@ import es.igarciadelamo.txoka.domain.profile.ShareRole
 import es.igarciadelamo.txoka.nfc.NfcStatus
 import es.igarciadelamo.txoka.nfc.ShareRoleState
 import es.igarciadelamo.txoka.ui.components.CardMotion
+import es.igarciadelamo.txoka.ui.components.CardPresentationStage
+import es.igarciadelamo.txoka.ui.components.CardQrControls
 import es.igarciadelamo.txoka.ui.components.CardViewer
-import es.igarciadelamo.txoka.ui.components.ContactCard
 import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.NfcWaves
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
+import es.igarciadelamo.txoka.ui.components.REFLECTED_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
+import es.igarciadelamo.txoka.ui.components.canShowQr
 import es.igarciadelamo.txoka.ui.components.contentWidth
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.Spacing
@@ -83,6 +91,7 @@ fun ShareScreen(
     modifier: Modifier = Modifier,
     cardTooLarge: Boolean = false,
     onScanQr: () -> Unit = {},
+    personalCardMenu: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -96,6 +105,7 @@ fun ShareScreen(
             .background(MaterialTheme.colorScheme.background),
     ) {
         TxokaAppBar {
+            personalCardMenu()
             IconButton(onClick = onOpenReceived) {
                 Icon(
                     imageVector = Icons.Filled.Person,
@@ -110,96 +120,107 @@ fun ShareScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.xl),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                modifier = Modifier
-                    .contentWidth()
-                    .verticalScroll(rememberScrollState()),
+        if (profile == null) {
+            Box(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.xl),
+                contentAlignment = Alignment.Center,
             ) {
-                if (profile == null) {
+                Column(Modifier.contentWidth().verticalScroll(rememberScrollState())) {
                     EmptyHub(
                         nfc = nfc,
                         onCreateCard = onCreateCard,
                         onScanQr = onScanQr,
                         onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
                     )
-                } else {
-                    HubContent(
-                        profile = profile,
-                        role = role,
-                        requireUnlock = requireUnlock,
-                        cardTooLarge = cardTooLarge,
-                        nfc = nfc,
-                        onEditProfile = onEditProfile,
-                        onScanQr = onScanQr,
-                        onRoleSelected = onRoleSelected,
-                        onCancelReturn = onCancelReturn,
-                        onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
-                    )
                 }
             }
+            PrivacyFooter()
+        } else {
+            HubContent(profile, onEditProfile) {
+                SharingModule(
+                    role = role,
+                    requireUnlock = requireUnlock,
+                    cardTooLarge = cardTooLarge,
+                    nfc = nfc,
+                    onRoleSelected = onRoleSelected,
+                    onCancelReturn = onCancelReturn,
+                    onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
+                    onScanQr = onScanQr,
+                )
+            }
         }
-
-        PrivacyFooter()
     }
 }
 
 @Composable
-private fun HubContent(
-    profile: Profile,
-    role: ShareRoleState,
-    requireUnlock: Boolean,
-    cardTooLarge: Boolean,
-    nfc: NfcStatus,
-    onEditProfile: () -> Unit,
-    onScanQr: () -> Unit,
-    onRoleSelected: (ShareRole) -> Unit,
-    onCancelReturn: () -> Unit,
-    onOpenNfcSettings: () -> Unit,
-) {
+private fun HubContent(profile: Profile, onEditProfile: () -> Unit, sharing: @Composable () -> Unit) {
     var viewerOpen by rememberSaveable { mutableStateOf(false) }
-    if (viewerOpen) CardViewer(profile = profile, onDismiss = { viewerOpen = false })
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        Column {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow(text = stringResource(R.string.hub_your_card), modifier = Modifier.weight(1f))
-                IconButton(onClick = onEditProfile) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = stringResource(R.string.action_edit_card),
-                    )
-                }
-                IconButton(onClick = { viewerOpen = true }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_expand),
-                        contentDescription = stringResource(R.string.card_viewer_open),
-                    )
+    var qrVisible by rememberSaveable(profile) { mutableStateOf(false) }
+    val available = remember(profile) { profile.canShowQr() }
+    if (viewerOpen) CardViewer(profile = profile, allowQr = true, onDismiss = { viewerOpen = false })
+    val card: @Composable (Modifier) -> Unit = { modifier ->
+        CardPresentationStage(
+            profile = profile,
+            modifier = modifier,
+            motion = if (viewerOpen) CardMotion() else null,
+            paused = viewerOpen,
+            allowQr = true,
+            qrVisible = qrVisible,
+            onQrChange = { qrVisible = it },
+        )
+    }
+    val actions: @Composable () -> Unit = { HubCardActions(onEditProfile) { viewerOpen = true } }
+    val qr: @Composable () -> Unit = { CardQrControls(qrVisible, available) { qrVisible = !qrVisible } }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) {
+            val rail = minOf(maxWidth * .33f, 300.dp)
+            Row(Modifier.fillMaxSize()) {
+                card(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.width(rail).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    actions()
+                    qr()
+                    sharing()
+                    PrivacyFooter()
                 }
             }
-            ContactCard(
-                profile = profile,
-                qrEnabled = true,
-                modifier = Modifier.padding(top = Spacing.sm),
-                motion = if (viewerOpen) CardMotion() else null,
-                paused = viewerOpen,
+        } else {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.xl),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(Modifier.contentWidth().verticalScroll(rememberScrollState())) {
+                        actions()
+                        card(Modifier.fillMaxWidth().aspectRatio(REFLECTED_CARD_RATIO))
+                        qr()
+                        Box(Modifier.padding(top = Spacing.lg)) { sharing() }
+                    }
+                }
+                PrivacyFooter()
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubCardActions(onEdit: () -> Unit, onExpand: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Eyebrow(text = stringResource(R.string.hub_your_card), modifier = Modifier.weight(1f))
+        IconButton(onClick = onEdit) {
+            Icon(
+                imageVector = Icons.Filled.Edit,
+                contentDescription = stringResource(R.string.action_edit_card),
             )
         }
-        SharingModule(
-            role = role,
-            requireUnlock = requireUnlock,
-            cardTooLarge = cardTooLarge,
-            nfc = nfc,
-            onRoleSelected = onRoleSelected,
-            onCancelReturn = onCancelReturn,
-            onOpenNfcSettings = onOpenNfcSettings,
-            onScanQr = onScanQr,
-        )
+        IconButton(onClick = onExpand) {
+            Icon(
+                painter = painterResource(R.drawable.ic_expand),
+                contentDescription = stringResource(R.string.card_viewer_open),
+            )
+        }
     }
 }
 

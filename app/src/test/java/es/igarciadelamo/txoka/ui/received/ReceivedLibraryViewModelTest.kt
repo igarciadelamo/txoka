@@ -5,6 +5,7 @@ import es.igarciadelamo.txoka.domain.library.LibraryCategoryIcon
 import es.igarciadelamo.txoka.domain.library.LibraryOrganization
 import es.igarciadelamo.txoka.domain.library.LibraryOrganizationRepository
 import es.igarciadelamo.txoka.domain.library.LibraryViewMode
+import es.igarciadelamo.txoka.domain.library.UNCATEGORIZED_CATEGORY_ID
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.protocol.VCardPayload
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
@@ -85,6 +86,55 @@ class ReceivedLibraryViewModelTest {
         viewModel.onFilterChange(LibraryFilter.ALL)
         advanceUntilIdle()
         assertEquals(listOf(1L, 2L, 3L), viewModel.state.value.contacts.map { it.id })
+    }
+
+    @Test
+    fun `category narrows every presentation together with search favorites and recent order`() = runTest {
+        val viewModel = libraryViewModel(
+            FakeReceivedContactRepository(contacts),
+            FakeLibraryOrganizationRepository(organization),
+        )
+        collect(viewModel)
+        viewModel.onCategoryFilterChange(category.id)
+        viewModel.onFilterChange(LibraryFilter.FAVORITES)
+        viewModel.onQueryChange("ANA@")
+        for (mode in LibraryViewMode.entries) {
+            viewModel.onViewModeChange(mode)
+            advanceUntilIdle()
+            with(viewModel.state.value) {
+                assertEquals(category.id, categoryFilterId)
+                assertEquals(listOf(1L), contacts.map { it.id })
+                assertEquals(listOf(category), sections.map { it.category })
+                assertEquals(listOf(1L), items.filterIsInstance<ReceivedListItem.Card>().map { it.contact.id })
+                assertEquals(3, libraryCount)
+            }
+        }
+        viewModel.onQueryChange("")
+        viewModel.onFilterChange(LibraryFilter.RECENT)
+        advanceUntilIdle()
+        assertEquals(listOf(2L, 1L), viewModel.state.value.contacts.map { it.id })
+        viewModel.onCategoryFilterChange(UNCATEGORIZED_CATEGORY_ID)
+        advanceUntilIdle()
+        assertEquals(listOf(3L), viewModel.state.value.contacts.map { it.id })
+        assertEquals(listOf(null), viewModel.state.value.sections.map { it.category })
+    }
+
+    @Test
+    fun `deleting the selected category returns to all categories and keeps other filters`() = runTest {
+        val viewModel = libraryViewModel(
+            FakeReceivedContactRepository(contacts),
+            FakeLibraryOrganizationRepository(organization),
+        )
+        collect(viewModel)
+        viewModel.onFilterChange(LibraryFilter.RECENT)
+        viewModel.onCategoryFilterChange(category.id)
+        viewModel.onDeleteCategory(category.id)
+        advanceUntilIdle()
+        assertEquals(null, viewModel.state.value.categoryFilterId)
+        assertEquals(listOf(2L, 3L, 1L), viewModel.state.value.contacts.map { it.id })
+        viewModel.onSaveCategory(category)
+        advanceUntilIdle()
+        assertEquals(null, viewModel.state.value.categoryFilterId)
     }
 
     @Test

@@ -49,7 +49,7 @@ added black legibility scrim. The reference, edited PNGs and provenance are kept
 
 ### Sharing and reading QR
 
-- Double-tapping a card flips it 180 degrees around its Y axis. The back keeps the chosen style
+- Double-tapping the active personal card flips it 180 degrees around its Y axis. The back keeps the chosen style
   and centres a black-and-white QR code with a four-module quiet zone, drawn at integer pixel
   sizes. A visible **Show QR** button and accessibility action provide the same operation;
   double-tapping the back or using the button returns to the front.
@@ -61,6 +61,10 @@ added black legibility scrim. The reference, edited PNGs and provenance are kept
   CameraX supplies frames to bundled ZXing only after the user chooses **Use camera** and grants
   `CAMERA`. Image import needs neither camera nor storage permission. Both paths decode on the
   device and send the result to the existing confirmation queue.
+- Personal QR export writes a PNG using Android's document picker. Personal import reads the
+  chosen image and asks for confirmation before saving the contact and appearance in the
+  chosen Leisure or Work card. This operation is separate from receiving a library contact.
+  The QR is a portable vCard. Possession of the image allows it to be copied.
 - NFC and camera features are optional. A device without either can still create cards, use the
   library and import a QR image. Private received-contact notes are excluded from shared vCards.
 
@@ -79,13 +83,14 @@ added black legibility scrim. The reference, edited PNGs and provenance are kept
 ### Received contacts
 
 - Cover Flow is the default library view, with category shelves and a searchable list as alternatives.
-  All, favourites and recent filters use the same received contacts and private organisation.
+  Search and the favourites/recent controls work together with the category filter in all three views.
 - Cover Flow keeps the active card frontal, angles its neighbours and snaps after a swipe or
   explicit previous/next action. Only the active visible card runs motion and effects; neighbouring
-  previews stay static. Tapping the active card opens its full-screen viewer and contact QR.
+  previews stay static. Tapping the active card opens a front-only full-screen viewer. Received
+  cards have no QR button, QR accessibility action or QR export in the library or contact detail.
 - Each private category has a name, icon, first RGB colour and optional second RGB colour. A missing
-  second colour means a flat background. The Cover Flow backdrop interpolates those colours with
-  the pager position, remaining stable while adjacent cards belong to the same category.
+  second colour gives the category a single colour. The Cover Flow backdrop interpolates the
+  category colours with pager position and fades vertically into a black floor showing the card's reflection.
 - The organiser edits category appearance with a local preview, reorders categories and card
   thumbnails, moves cards between categories and manages favourites. Deleting a category leaves
   its contacts available without that category. These actions never edit the sender's appearance.
@@ -107,7 +112,9 @@ added black legibility scrim. The reference, edited PNGs and provenance are kept
 
 - Local-first: no backend, no account and no `INTERNET` permission. The app itself never uploads
   anything.
-- The profile and the sharing preferences live in DataStore; received contacts and their notes live
+- DataStore stores the separate Leisure and Work personal cards, the active choice and sharing
+  preferences. An existing single profile opens as Leisure after upgrade. Only the active personal
+  card feeds HCE or personal QR display. Received contacts and their notes live
   in a local Room database. Room schema 3 adds a nullable encoded appearance column through a real
   migration from schema 2. Existing colours, notes and identities are retained.
 - Library organisation has its own `library_organization` preferences DataStore and
@@ -125,7 +132,8 @@ added black legibility scrim. The reference, edited PNGs and provenance are kept
 - The full wording, including the backup caveat, is in `docs/privacy-policy.md`. It is published
   with GitHub Pages at <https://igarciadelamo.github.io/txoka/privacy/>, the public URL that Play
   Console declares, and it is mirrored in the About screen.
-- Deleting the card clears only the profile. Share settings and received contacts stay.
+- Deleting a personal card clears that slot. The other personal card, sharing settings and
+  received contacts stay available.
 
 ### Settings and About
 
@@ -164,10 +172,10 @@ pieces are `ContactCard` (one proportional card face across views), `TxokaField`
 shared buttons, so screens do not invent their own paddings.
 
 The library and full-screen card viewer adapt to the current window orientation. In landscape,
-the immersive viewer hides system bars, fits the card to the available height at the physical
-ISO ID-1 ratio and keeps movement, QR and close controls in a compact side rail. It does not
-stretch the card to fill a wider screen or place those controls over either face. The library's
-landscape controls likewise sit beside its card area. Sensor and animation work pauses while
+the immersive viewer hides system bars and fits the full ISO ID-1 card above its fading
+reflection. Movement and close controls occupy a separate rail. The QR control appears for
+personal cards. The landscape library clips its cards and reflections to the available stage
+beside its own controls. Sensor and animation work pauses while
 another viewer or editor covers the previews.
 
 There is a single splash: the Android one. It shows the brand mark over the brand indigo and, on

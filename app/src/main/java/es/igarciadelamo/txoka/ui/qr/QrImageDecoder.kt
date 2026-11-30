@@ -18,25 +18,27 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 internal suspend fun readContactQrImage(resolver: ContentResolver, uri: Uri): VCardPayload? =
-    withContext(Dispatchers.IO) {
-        try {
-            readSampledBitmap(resolver, uri)?.let { bitmap ->
-                try {
-                    val pixels = IntArray(bitmap.width * bitmap.height)
-                    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-                    decodeQrText(RGBLuminanceSource(bitmap.width, bitmap.height, pixels))?.let(IncomingCard::fromQr)
-                } finally {
-                    bitmap.recycle()
-                }
+    readQrImageText(resolver, uri)?.let(IncomingCard::fromQr)
+
+internal suspend fun readQrImageText(resolver: ContentResolver, uri: Uri): String? = withContext(Dispatchers.IO) {
+    try {
+        readSampledBitmap(resolver, uri)?.let { bitmap ->
+            try {
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                decodeQrText(RGBLuminanceSource(bitmap.width, bitmap.height, pixels))
+            } finally {
+                bitmap.recycle()
             }
-        } catch (_: IOException) {
-            null
-        } catch (_: SecurityException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
         }
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
     }
+}
 
 private fun readSampledBitmap(resolver: ContentResolver, uri: Uri): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

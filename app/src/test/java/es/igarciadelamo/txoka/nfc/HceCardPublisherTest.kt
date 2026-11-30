@@ -3,6 +3,7 @@ package es.igarciadelamo.txoka.nfc
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardBackground
 import es.igarciadelamo.txoka.domain.profile.CardPalette
+import es.igarciadelamo.txoka.domain.profile.PersonalCardSlot
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ShareRole
 import es.igarciadelamo.txoka.domain.profile.ShareSettings
@@ -81,6 +82,29 @@ class HceCardPublisherTest {
         runCurrent()
 
         assertEquals(Type4Tag.SW_FILE_NOT_FOUND, status(responder.respond(SelectAid, deviceLocked = false)))
+    }
+
+    @Test
+    fun `selecting an empty personal slot clears the advertised card`() = runTest {
+        val repository = FakeProfileRepository(profile)
+        val responder = HceResponder()
+        HceCardPublisher(
+            profileRepository = repository,
+            settingsRepository = FakeShareSettingsRepository(),
+            roles = ShareRoleController(backgroundScope),
+            responder = responder,
+            scope = backgroundScope,
+        ).start()
+        runCurrent()
+        assertEquals(Type4Tag.SW_OK, status(responder.respond(SelectAid, deviceLocked = false)))
+
+        repository.selectSlot(PersonalCardSlot.WORK)
+        runCurrent()
+        assertEquals(Type4Tag.SW_FILE_NOT_FOUND, status(responder.respond(SelectAid, deviceLocked = false)))
+
+        repository.selectSlot(PersonalCardSlot.LEISURE)
+        runCurrent()
+        assertEquals(Type4Tag.SW_OK, status(responder.respond(SelectAid, deviceLocked = false)))
     }
 
     @Test

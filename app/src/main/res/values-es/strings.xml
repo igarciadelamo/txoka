@@ -45,7 +45,7 @@
     <string name="action_email">Email</string>
     <string name="delete_dialog_message">Podrás deshacerlo justo después.</string>
     <string name="delete_dialog_title">¿Borrar contacto?</string>
-    <string name="delete_card_dialog_message">Tu perfil se eliminará de este dispositivo. Los contactos recibidos se conservan.</string>
+    <string name="delete_card_dialog_message">Esta tarjeta se borrará de este dispositivo. Se conservarán tu otra tarjeta personal y los contactos recibidos.</string>
     <string name="delete_card_dialog_title">¿Borrar tu tarjeta?</string>
     <string name="received_empty">Aún no hay contactos</string>
     <string name="received_receive_action">Recibir una tarjeta</string>
@@ -303,4 +303,23 @@
     <string name="library_action_unavailable">No hay ninguna aplicación disponible para esta acción.</string>
     <string name="library_category_move_up">Subir categoría %1$s</string>
     <string name="library_category_move_down">Bajar categoría %1$s</string>
+    <string name="personal_slot_leisure">Ocio</string>
+    <string name="personal_slot_work">Trabajo</string>
+    <string name="personal_qr_export_action">Guardar mi QR como imagen</string>
+    <string name="personal_qr_import_action">Recuperar mi tarjeta desde una imagen QR</string>
+    <string name="personal_card_change_failed">No se pudo cambiar de tarjeta. Inténtalo de nuevo.</string>
+    <string name="library_filter_categories">Categorías</string>
+    <string name="library_filter_all_categories">Todas las categorías</string>
+    <string name="library_filters_empty">Ninguna tarjeta coincide con los filtros.</string>
+    <string name="personal_qr_saved">Imagen QR guardada</string>
+    <string name="personal_qr_write_error">No se ha podido guardar la imagen QR. Prueba en otra ubicación.</string>
+    <string name="personal_qr_picker_unavailable">El selector de archivos del sistema no está disponible.</string>
+    <string name="personal_qr_invalid">La imagen no contiene un QR legible de una tarjeta personal válida.</string>
+    <string name="personal_qr_confirm_title">¿Importar tu tarjeta de %1$s?</string>
+    <string name="personal_qr_add_to_slot">Usar %1$s como tu tarjeta de %2$s.</string>
+    <string name="personal_qr_replace_slot">¿Sustituir %1$s por %2$s como tu tarjeta de %3$s?</string>
+    <string name="personal_qr_confirm">Usar esta tarjeta</string>
+    <string name="personal_qr_restored">Tarjeta personal importada</string>
+    <string name="personal_qr_stale">La tarjeta ha cambiado mientras la imagen estaba abierta. Vuelve a abrirla para reemplazarla.</string>
+    <string name="personal_qr_import_error">No se ha podido guardar la tarjeta importada.</string>
 </resources>

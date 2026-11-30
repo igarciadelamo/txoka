@@ -171,10 +171,11 @@ regression, plus the capture flow. The run binds application source
 with verified hashes, the manifest and raw AndroidJUnitRunner log. Its XML summary is derived
 from that log rather than produced by the runner.
 
-The captured flow exercises swipe/snapping, category backdrop changes, card ordering, favorites,
-search, category editing/saving and rotation with an unsaved category draft. It verifies that the
-selected received card and its QR/pause state survive rotation. The landscape library card uses
-97.8% of the stage below the system bars and the maximum physical card height allowed by its
+This historical capture exercised swipe/snapping, category backdrop changes, card ordering,
+favorites, search, category editing/saving and rotation with an unsaved category draft. It
+predates removal of the QR back on received cards and addition of the reflective floor.
+The landscape library card used 97.8% of the stage below the system bars and the maximum
+physical card height allowed by its
 8 dp vertical margin. The immersive viewer uses 98.0% of the complete screen height. Bounds
 checks preserve the ID-1 ratio and reject overlap by viewer controls or the permanent joystick.
 
@@ -226,9 +227,13 @@ Use fictional received cards with different materials and at least two cards per
 
 - Swipe CoverFlow in both orientations, including a fast swipe, then use Previous/Next. Confirm
   snapping, visible angled neighbors, the centered card and its accessible name. The backdrop
-  must interpolate between different category colors and stay stable within one category.
-- Switch between CoverFlow, category shelves and list. Search and favorites/recent filters must
-  retain the complete underlying library. Open the active card and verify its original material,
+  must interpolate between different category colors and stay stable within one category. Check
+  that the category colour fades into black, the mirrored image joins the bottom of the card and
+  its reflection has no separate touch or TalkBack target.
+- Filter by a named category and by uncategorised cards in CoverFlow, shelves and list. Combine
+  the filter with search, favourites and recent. Clear the filter and check the full library
+  returns. Delete the selected category and verify its cards are still accessible. Open a
+  received card and verify its original material,
   mosaic, text and contact details; neighboring cards and thumbnails must remain static.
 - Create and edit a category's name, icon, flat color and two-color gradient. Reorder categories,
   move cards and reorder them with both drag handles and buttons. Deleting a category must leave
@@ -237,14 +242,16 @@ Use fictional received cards with different materials and at least two cards per
   and favorite state must remain attached. Clear the library and Undo; repeat with a new arrival
   after clear and confirm neither that card nor restored notes/appearance are lost. Exercise
   storage-failure and Undo-retry paths without duplicate restored IDs.
-- Rotate with a received-card viewer open on its front and QR back, while paused. The selected
-  card, visible face and pause must survive. Rotate with an unsaved category draft and custom
-  color selection; preserve the draft without committing it on cancellation.
-- In landscape, the immersive viewer must use the largest card that fits the available height
-  and width while retaining the physical width/height ratio, approximately 1.586. Its 112 dp
-  control rail contains QR, Close and movement controls; neither controls nor joystick may cover
-  the card. Verify display cutouts, transient system bars, small windows and restoration of
-  system-bar behavior after closing. CoverFlow uses an inset-aware lateral rail in landscape.
+- Rotate with a received-card viewer open and paused. Verify the selected front and pause survive.
+  Try double-tap and TalkBack actions on received detail and on the viewer opened from each
+  library view. Each must keep the front visible and offer no QR display or export.
+  Rotate with an unsaved category draft and custom colour selection. The draft should survive
+  rotation, and cancellation should discard it.
+- In landscape, check all four corners of the personal card in the hub and immersive viewer.
+  The viewer should fit the full card at its physical ratio (approximately 1.586) above its
+  reflection. In the landscape library, check the left controls while swiping and at rest.
+  Card edges and reflections must stay inside the stage. Verify display cutouts, transient
+  system bars, small windows and restoration of system-bar behaviour after closing.
 - Check 48 dp targets, TalkBack descriptions and ordering, light/dark themes, 200% font scale and
   disabled system animations. Only the active, uncovered card should animate or read sensors;
   shelves, neighbors and organizer thumbnails stay still. Test real sensor sensitivity separately.
@@ -293,10 +300,21 @@ Android version and results rather than treating the browser demo as a native te
 
 ### QR regression checks
 
-- Double-tap cards in the hub and received detail, and open the full-screen viewer. Confirm the
+- Double-tap the active personal card in the hub and full-screen viewer. Confirm the
   180-degree Y-axis flip, the same selected style on the back, a centred black-and-white QR code,
   a clear four-module quiet zone and integer-size modules. Return with a double-tap or the visible
-  button. Check TalkBack, 200% font scale, rotation and disabled system animation.
+  button. Watch the card edges, reflection and controls during both flips. Their layout must
+  stay in place on both faces, including when animations are disabled. Repeat at 200% font
+  scale and across rotation with TalkBack.
+- After upgrading a device that has a personal card, open Leisure and check its contact fields
+  and appearance. Create a different Work card. Switch between them, restart, then check which
+  card is offered over NFC and shown as a QR. An empty active slot must clear the previous NFC
+  offer. Deleting one personal card must preserve the other.
+- Export a personal QR PNG to a location chosen in Android's document picker. Decode the image
+  independently and verify the contact details and STYLE. Restore it to the chosen personal
+  slot, inspect the preview and confirm. Check the other slot and received library for changes.
+  Repeat with an occupied slot, cancellation, an unreadable image and a QR containing unrelated
+  text. A failed or cancelled restore must preserve the target's original contact and style.
 - Decode displayed QR codes on physical phones, including long Unicode fields and a maximum-size
   styled card. Confirm Txoka restores style; separately record what a native camera or other
   contact scanner imports, since it may ignore the appearance extension.

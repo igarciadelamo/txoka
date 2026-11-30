@@ -26,25 +26,32 @@ there is no backend, no account and no `INTERNET` permission.
 
 ## What it does
 
-- **Your card.** Name, phone, email, LinkedIn and Instagram. Choose a gradient, holographic,
-  stained-glass, nacre, brushed-metal or flat background; a local vector mosaic; and a water,
+- **Your cards.** Keep separate Leisure and Work cards and select the one you want to share.
+  Your existing card starts in Leisure. Each card has its own name, contact details and design.
+  Choose a gradient, holographic, stained-glass, nacre, brushed-metal or flat background,
+  a local vector mosaic and a water,
   earth, wind or fire effect. Name and contact data have independent lettering finishes, four size
   presets and colours. The three material backgrounds use bundled textures edited from the
   approved reference, with palette and lighting adjustments on the device. Older cards keep their
   original gradient and automatic text contrast.
 - **Share.** The phone emulates an NFC Forum Type 4 Tag carrying a vCard 3.0 record. **Send**
-  advertises the card, **Receive** listens. Double-tap a card, or use **Show QR**, to flip it over
-  and show a QR code on the same chosen background. Double-tap again or use the button to return.
+  advertises the active personal card and **Receive** listens. Double-tap your card, or use
+  **Show QR**, to flip it over and show a QR code on the chosen background. Double-tap again or
+  use the button to return.
 - **QR fallback.** Scan with the optional camera or import an image through the system file
   picker. Txoka restores the contact and its supported style; another phone's camera may offer to
   import the basic contact without the style. Scanning works offline. Camera permission is asked
   only after **Use camera**; image import needs neither camera nor storage permission.
+- **Save or restore your card.** From your personal card menu, save its QR as a PNG to a
+  location you choose. To restore it, select Leisure or Work, open the PNG and confirm the
+  card preview. This restores the contact and design to that personal card.
 - **Receive.** Nothing is stored until you accept it. Cards that arrive while the sheet is open wait
   in a queue instead of overwriting each other, and a card you already have is updated rather than
   duplicated.
 - **Keep.** Browse received cards in Cover Flow, category shelves or a searchable list. Cover Flow
-  keeps the active card facing forward and angles its neighbours; its background follows the active
-  category and blends while swiping between categories. Open a card full screen, or use its date,
+  keeps the active card facing forward above its reflection. The category colour fades into a
+  black floor and changes as you swipe. All three views can filter by category, including
+  uncategorised cards. Open a received card full screen, or use its date,
   private note, call/email actions and *Add to contacts* without asking for `WRITE_CONTACTS`.
 - **Organise.** Create categories with a name, icon and flat or two-colour gradient background;
   reorder categories and cards, move cards between categories and mark favourites. This organisation
@@ -77,7 +84,8 @@ The native implementation and compact wire format are documented in
 [`CARD_APPEARANCE.md`](CARD_APPEARANCE.md).
 
 The full-screen viewer keeps the card's ISO ID-1 proportions. In landscape it uses the available
-height in an immersive window, with movement, QR and close controls in a side rail.
+height in an immersive window with controls beside the card. QR display and export are available
+only for personal cards. Anyone who already has an exported QR image can copy it.
 
 ## Appearance review
 
@@ -87,11 +95,9 @@ Android screenshots** with fictional contact details. The older
 [editor gallery](store/screenshots/review/README.md) and
 [materials/QR gallery](store/screenshots/materials-qr/README.md) remain separate historical evidence.
 
-The latest revision passes **334 JVM tests** and **20 API 35 Android cases**: 19 permanent tests
-plus the capture flow. Debug/release build, lint, the 95% coverage gate and static checks pass.
-Five independently decoded QR screens retain the correct own-card or received-card payload.
-The demo's 216 Node cases and additional Chromium checks are recorded separately in
-[`TESTING.md`](TESTING.md); physical NFC, sensors and Brave still require device checks.
+The library gallery records revision `d9c1c01`. Its screenshots predate the reflective floor,
+personal card selection and the removal of QR sharing from received cards. Device coverage
+and manual checks are recorded in [`TESTING.md`](TESTING.md).
 
 <p align="center">
   <a href="store/screenshots/library/12-library-coverflow-work.png"><img src="store/screenshots/library/12-library-coverflow-work.png" width="200" alt="Native Cover Flow with the Work category background"></a>

@@ -9,7 +9,7 @@ permalink: /privacy/
 Applies to Txoka for Android, distributed on Google Play. This page is the policy URL declared in
 Play Console and must stay publicly reachable without a login.
 
-Last updated: 21 November 2026
+Last updated: 30 November 2026
 
 ## English
 
@@ -18,8 +18,9 @@ there is no account and no server.
 
 ### What the app stores on your phone
 
-- The card you create: name, phone, email, LinkedIn handle, Instagram handle and the card's colours
-  and supported appearance settings.
+- You can keep two personal cards, Leisure and Work. Each stores its own name, phone, email,
+  LinkedIn and Instagram handles, colours and supported appearance settings. Txoka remembers
+  which card you selected for sharing.
 - Your sharing preferences, such as requiring the device to be unlocked before sharing.
 - The cards you receive: the same fields as above, plus the date you received them and any note you
   add.
@@ -47,6 +48,10 @@ favourites are not included in the NFC message.
 QR codes contain the contact fields and supported card appearance, without private notes,
 categories, ordering or favourites. Another scanner may import the basic contact without its appearance.
 
+You can save the selected personal card’s QR code as a PNG in a location you choose with the
+Android file picker. Anyone with the image can read and copy the contact details it contains.
+To restore a personal card, select Leisure or Work and confirm the card shown in the preview.
+
 Txoka asks for camera permission only when you choose "Use camera". Camera scanning is optional;
 you can instead select a QR image through the system file picker without camera or storage
 permission. Camera frames and selected images are decoded entirely on your device. Txoka does
@@ -63,7 +68,9 @@ system settings of your device.
 
 ### Retention and deletion
 
-- Delete your card from the editor. Received cards are deleted one by one from their detail screen,
+- Delete either personal card from its editor. To delete an exported QR image, remove the PNG
+  from the location where you saved it. Copies already shared can remain with their recipients.
+  Received cards are deleted one by one from their detail screen,
   or all at once with "Empty library".
 - You can edit or delete categories and change favourites in the library. Deleting a category does
   not delete its contacts; they remain available without that category. Clearing Android app data
@@ -91,8 +98,9 @@ local-first: no hay cuenta ni servidor.
 
 ### Qué guarda la app en tu teléfono
 
-- La tarjeta que creas: nombre, teléfono, email, usuario de LinkedIn, usuario de Instagram y los
-  colores y ajustes de apariencia compatibles de la tarjeta.
+- Puedes guardar dos tarjetas personales, Ocio y Trabajo. Cada una conserva su propio nombre,
+  teléfono, correo, usuarios de LinkedIn e Instagram, colores y ajustes de apariencia compatibles.
+  Txoka recuerda qué tarjeta has elegido para compartir.
 - Tus preferencias de compartición, como exigir que el dispositivo esté desbloqueado para compartir.
 - Las tarjetas que recibes: los mismos campos, más la fecha de recepción y la nota que añadas.
 - La organización privada de tu biblioteca: nombres, iconos y colores lisos o degradados de las
@@ -120,6 +128,11 @@ Los códigos QR contienen los campos de contacto y la apariencia compatible de l
 notas privadas, categorías, orden ni favoritas. Otro lector puede importar el contacto básico
 sin su apariencia.
 
+Puedes guardar el QR de la tarjeta personal seleccionada como imagen PNG en la ubicación que
+elijas con el selector de archivos de Android. Quien tenga la imagen podrá leer y copiar los
+datos de contacto que contiene. Para recuperar una tarjeta personal, elige Ocio o Trabajo y
+confirma la tarjeta que aparece en la vista previa.
+
 Txoka solo pide permiso de cámara cuando eliges «Usar cámara». El escaneo con cámara es opcional;
 también puedes seleccionar una imagen QR con el selector de archivos del sistema, sin permiso de
 cámara ni de almacenamiento. Los fotogramas de la cámara y las imágenes seleccionadas se
@@ -137,7 +150,9 @@ privadas de organización. Puedes desactivar la copia en los ajustes del sistema
 
 ### Conservación y borrado
 
-- Borra tu tarjeta desde el editor. Las tarjetas recibidas se borran de una en una desde su pantalla
+- Puedes borrar cada tarjeta personal desde su editor. Para borrar una imagen QR exportada,
+  elimina el PNG de la ubicación donde lo guardaste. Quienes hayan recibido una copia pueden
+  conservarla. Las tarjetas recibidas se borran de una en una desde su pantalla
   de detalle, o todas a la vez con "Vaciar biblioteca".
 - Puedes editar o eliminar categorías y cambiar las favoritas desde la biblioteca. Eliminar una
   categoría no borra sus contactos: siguen disponibles sin esa categoría. Borrar los datos de la

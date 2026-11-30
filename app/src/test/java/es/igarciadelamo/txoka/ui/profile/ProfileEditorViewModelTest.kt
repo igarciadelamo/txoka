@@ -6,6 +6,7 @@ import es.igarciadelamo.txoka.domain.profile.CardEffect
 import es.igarciadelamo.txoka.domain.profile.CardMosaic
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.CardTextStyle
+import es.igarciadelamo.txoka.domain.profile.PersonalCardSlot
 import es.igarciadelamo.txoka.domain.profile.PhoneCountries
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ProfileLimits
@@ -403,6 +404,35 @@ class ProfileEditorViewModelTest {
         assertTrue(viewModel.uiState.value.canSave)
         assertEquals("+34600123456", repository.savedProfile?.phone)
         assertEquals(card, repository.savedProfile?.card)
+    }
+
+    @Test
+    fun `editing and deleting stay on the card that opened the editor`() = runTest {
+        val leisure = Profile("Weekend", email = "weekend@example.com")
+        val work = Profile("Office", email = "office@example.com")
+        val repository = FakeProfileRepository(leisure)
+        repository.selectSlot(PersonalCardSlot.WORK)
+        repository.save(work)
+        val editor = ProfileEditorViewModel(repository, FakeSimRegionSource())
+        advanceUntilIdle()
+
+        assertEquals(PersonalCardSlot.WORK, editor.uiState.value.slot)
+        repository.selectSlot(PersonalCardSlot.LEISURE)
+        editor.onNameChange("Studio")
+        editor.save()
+        advanceUntilIdle()
+        assertEquals(leisure, repository.activeCard.value.profile)
+        repository.selectSlot(PersonalCardSlot.WORK)
+        assertEquals(work.copy(name = "Studio"), repository.activeCard.value.profile)
+
+        val deletion = ProfileEditorViewModel(repository, FakeSimRegionSource())
+        advanceUntilIdle()
+        repository.selectSlot(PersonalCardSlot.LEISURE)
+        deletion.delete()
+        advanceUntilIdle()
+        assertEquals(leisure, repository.activeCard.value.profile)
+        repository.selectSlot(PersonalCardSlot.WORK)
+        assertNull(repository.activeCard.value.profile)
     }
 
     private fun richCard(): CardPalette = CardPalette.Default.copy(

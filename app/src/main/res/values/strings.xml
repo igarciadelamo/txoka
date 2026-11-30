@@ -47,7 +47,7 @@
     <string name="action_email">Email</string>
     <string name="delete_dialog_message">You can undo this right after.</string>
     <string name="delete_dialog_title">Delete contact?</string>
-    <string name="delete_card_dialog_message">Your profile will be removed from this device. Received contacts are kept.</string>
+    <string name="delete_card_dialog_message">This card will be removed from this device. Your other personal card and received contacts will be kept.</string>
     <string name="delete_card_dialog_title">Delete your card?</string>
     <string name="received_empty">No contacts yet</string>
     <string name="received_receive_action">Receive a card</string>
@@ -305,4 +305,23 @@
     <string name="library_action_unavailable">No app is available for this action.</string>
     <string name="library_category_move_up">Move category %1$s up</string>
     <string name="library_category_move_down">Move category %1$s down</string>
+    <string name="personal_slot_leisure">Leisure</string>
+    <string name="personal_slot_work">Work</string>
+    <string name="personal_qr_export_action">Save my QR as an image</string>
+    <string name="personal_qr_import_action">Restore my card from a QR image</string>
+    <string name="personal_card_change_failed">Could not switch cards. Try again.</string>
+    <string name="library_filter_categories">Categories</string>
+    <string name="library_filter_all_categories">All categories</string>
+    <string name="library_filters_empty">No cards match your filters.</string>
+    <string name="personal_qr_saved">QR image saved</string>
+    <string name="personal_qr_write_error">Couldn’t save the QR image. Choose another location and try again.</string>
+    <string name="personal_qr_picker_unavailable">The system file picker is unavailable.</string>
+    <string name="personal_qr_invalid">This image contains no readable QR for a valid personal card.</string>
+    <string name="personal_qr_confirm_title">Import your %1$s card?</string>
+    <string name="personal_qr_add_to_slot">Use %1$s as your %2$s card.</string>
+    <string name="personal_qr_replace_slot">Replace %1$s with %2$s as your %3$s card?</string>
+    <string name="personal_qr_confirm">Use this card</string>
+    <string name="personal_qr_restored">Personal card imported</string>
+    <string name="personal_qr_stale">This card changed while the image was open. Open the image again to replace it.</string>
+    <string name="personal_qr_import_error">Couldn’t save the imported card.</string>
 </resources>

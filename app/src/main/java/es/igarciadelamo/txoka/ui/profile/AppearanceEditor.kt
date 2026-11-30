@@ -145,7 +145,7 @@ internal fun AppearanceEditor(
             )
         },
     )
-    if (expanded) CardViewer(profile = preview, onDismiss = { expanded = false })
+    if (expanded) CardViewer(profile = preview, allowQr = true, onDismiss = { expanded = false })
 }
 
 @Composable

@@ -118,8 +118,8 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   appearance, lifecycle-aware sensors/manual tilt, full-screen viewing and local vector masks.
 - `ui/components/CardQrFlip.kt` — a 180-degree Y-axis card flip, retaining the chosen style on the
   back and centring a black-and-white QR code with a four-module quiet zone and integer pixels.
-- `ui/qr/` — optional CameraX scanning and system-file-picker image import, decoded locally with
-  bundled ZXing and passed to the existing receive confirmation queue.
+- `ui/qr/` — local QR decoding, optional CameraX scanning and system document pickers. Receiving
+  a contact uses the confirmation queue. Restoring a personal card requires a separate confirmation.
 - `ui/components/Fields.kt` — `TxokaField`, `CountryChip`.
 - `ui/theme/` — `Color.kt`, `Theme.kt`, `Tokens.kt` (`Spacing`, `Corners`), `Type.kt`.
 - `ui/navigation/` — serializable routes and `TxokaNavHost`.
@@ -158,8 +158,9 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   Same-name-only cards are stored separately. Merging needs exactly one match: if the phone points
   at one stored contact and the email at another, the card is stored as a new one instead of
   overwriting either, and `match()` reports no owner.
-- `ProfileRepository.delete()` clears only the `profile.*` DataStore keys; it keeps share settings
-  and received contacts. The hub falls back to its empty state and HCE stops publishing.
+- Keep Leisure and Work independent. Existing single profiles occupy Leisure on upgrade. Reads
+  for HCE must follow the active personal card, including a switch to an empty slot. Save,
+  restore and delete must target the intended slot and preserve the other slot and the library.
 - Payload: vCard 3.0 plus `X-TXOKA-PROTOCOL`, `X-TXOKA-CARD-ACCENT`, `X-TXOKA-CARD-ACCENT2`, and a
   trailing Android Application Record naming the package so the reader opens Txoka instead of a
   chooser. `X-TXOKA-STYLE` optionally carries appearance. A missing protocol means version 0. The
@@ -214,12 +215,14 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   reference, edited PNGs and provenance live in `store/material-sources/`. Asset bytes, normals
   and lighting stay local; the fixed header, optional blocks, NFC permissions, AIDs, APDUs and
   package name remain unchanged.
-- Double-tap a card to show its QR back or return to its front. Keep the visible **Show QR** button
-  and accessibility action so the gesture is optional. NFC and camera hardware are optional;
-  library and QR image import must remain usable without them.
-- Library views are Cover Flow, category shelves and list. Cover Flow interpolates the category
-  background between neighboring cards during a swipe; cards in one category keep that background
-  stable. The organizer edits category names/icons/colours, orders categories and cards, moves cards
+- Double-tap a personal card to show its QR back or return to its front. Keep the visible
+  **Show QR** button and accessibility action so the gesture is optional. Received cards must
+  open front-only in every entry point. Reserve QR display, PNG export and personal restore for
+  the personal card flow. The system document picker handles files without storage permission.
+- Library views are Cover Flow, category shelves and list. Apply the category filter across all
+  three. Cover Flow interpolates the category colours above the black reflective floor during
+  swipes. The reflection has no interaction or accessibility focus of its own. The organizer edits
+  category names/icons/colours, orders categories and cards, moves cards
   and toggles favorites. Drag handles have button alternatives. Keep the selected viewer card, QR,
   pause state and category draft across rotation. Pause covered cards and honor reduced motion.
 - Accessibility baseline: 48 dp targets, content descriptions on icon-only buttons, merged
@@ -228,12 +231,13 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - Landscape and wide windows: ordinary content uses `Modifier.contentWidth()` (`ContentMaxWidth` = 560 dp)
   inside a horizontally centred column. The library stage and full-screen viewer are deliberate
   exceptions: maximize available card height while keeping the physical ID-1 ratio (about 1.586).
-  Landscape Cover Flow places controls in a side rail. The landscape viewer hides system bars,
-  restores their previous state on dismissal and places actions/motion feedback in a 112 dp side
-  rail; nothing may cover the card. Keep 48 dp controls and scrolling access when height is limited.
+  Landscape Cover Flow places controls in a side rail and clips the carousel and reflections to
+  the card area. The landscape viewer hides system bars, restores their previous state on dismissal
+  and keeps the full card and its reflection clear of its controls. Keep 48 dp controls and
+  scrolling access when height is limited.
   Sheets scroll and pin their actions, because a bottom sheet is shorter than its content in
-  landscape. The hub remains
-  a single scrollable column. The appearance editor adapts to two columns in landscape
+  landscape. The hub must keep the complete personal card visible in landscape. The appearance
+  editor adapts to two columns in landscape
   and scales its complete preview when height is limited, leaving room for controls and fields.
 
 ## Licensing and About
@@ -283,7 +287,8 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
       "$ADB" shell uiautomator dump /sdcard/ui.xml   # inspect text/bounds
       "$ADB" exec-out screencap -p > /tmp/screen.png
 
-- Deleting the card in testing wipes only the profile. Back it up first if needed:
+- Deleting a personal card clears the selected slot. To back up the full profile preferences on
+  a debug device, including both personal slots, use the following commands.
 
       "$ADB" exec-out run-as es.igarciadelamo.txoka cat files/datastore/profile.preferences_pb > /tmp/p.pb
       "$ADB" exec-in run-as es.igarciadelamo.txoka sh -c 'cat > files/datastore/profile.preferences_pb' < /tmp/p.pb

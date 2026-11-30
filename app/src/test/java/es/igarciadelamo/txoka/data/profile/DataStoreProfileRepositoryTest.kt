@@ -6,12 +6,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import es.igarciadelamo.txoka.domain.profile.ActivePersonalCard
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardAppearanceCodec
 import es.igarciadelamo.txoka.domain.profile.CardBackground
 import es.igarciadelamo.txoka.domain.profile.CardEffect
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.CardTextStyle
+import es.igarciadelamo.txoka.domain.profile.PersonalCardSlot
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.RgbColor
 import es.igarciadelamo.txoka.domain.profile.TextFinish
@@ -82,6 +84,48 @@ class DataStoreProfileRepositoryTest {
         assertEquals(RgbColor(18, 52, 86), restored?.card?.accent)
         assertEquals(RgbColor(171, 205, 239), restored?.card?.accent2)
         assertNull(restored?.card?.appearance)
+    }
+
+    @Test
+    fun `old settings open as leisure and independently preserve work across restarts`() = runTest {
+        val store = MemoryPreferencesDataStore(
+            mutablePreferencesOf(
+                stringPreferencesKey("profile.name") to profile.name,
+                appearanceKey to CardAppearanceCodec.encode(appearance),
+            ),
+        )
+        val leisure = Profile(name = profile.name, card = CardPalette.Default.copy(appearance = appearance))
+        val repository = DataStoreProfileRepository(store)
+        assertEquals(ActivePersonalCard(PersonalCardSlot.LEISURE, leisure), repository.activeCard.first())
+
+        repository.selectSlot(PersonalCardSlot.WORK)
+        assertEquals(ActivePersonalCard(PersonalCardSlot.WORK, null), repository.activeCard.first())
+        val work = Profile("Office", email = "office@example.com")
+        repository.save(work)
+
+        val reopened = DataStoreProfileRepository(store)
+        assertEquals(ActivePersonalCard(PersonalCardSlot.WORK, work), reopened.activeCard.first())
+        reopened.selectSlot(PersonalCardSlot.LEISURE)
+        reopened.delete(PersonalCardSlot.WORK)
+        assertEquals(leisure, reopened.profile.first())
+        reopened.selectSlot(PersonalCardSlot.WORK)
+        assertNull(reopened.profile.first())
+    }
+
+    @Test
+    fun `import checks the displayed destination and never switches the active card`() = runTest {
+        val repository = DataStoreProfileRepository(MemoryPreferencesDataStore())
+        repository.save(profile)
+        val original = Profile("Office", email = "office@example.com")
+        val update = original.copy(name = "New office")
+        assertTrue(repository.replaceIfUnchanged(PersonalCardSlot.WORK, expected = null, imported = original))
+        assertFalse(repository.replaceIfUnchanged(PersonalCardSlot.WORK, expected = null, imported = update))
+        assertTrue(repository.replaceIfUnchanged(PersonalCardSlot.WORK, expected = original, imported = update))
+        assertFalse(repository.replaceIfUnchanged(PersonalCardSlot.WORK, expected = original, imported = original))
+
+        assertEquals(ActivePersonalCard(PersonalCardSlot.LEISURE, profile), repository.activeCard.first())
+        repository.selectSlot(PersonalCardSlot.WORK)
+        assertEquals(update, repository.profile.first())
     }
 
     @Test

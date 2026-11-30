@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -70,6 +71,10 @@ fun ProfileEditorScreen(
                 ProfileEditorMenu(visible = state.isEditing, onDeleteCard = { confirmDelete = true })
             },
         )
+        if (state.slot == null) {
+            CircularProgressIndicator(Modifier.padding(Spacing.xl))
+            return@Column
+        }
         EditorContent(
             state = state,
             onNameChange = viewModel::onNameChange,

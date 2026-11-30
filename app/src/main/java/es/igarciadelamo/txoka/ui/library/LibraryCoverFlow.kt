@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,7 +56,9 @@ import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.library.LibraryOrganization
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import es.igarciadelamo.txoka.ui.components.CardMotion
-import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
+import es.igarciadelamo.txoka.ui.components.REFLECTED_CARD_RATIO
+import es.igarciadelamo.txoka.ui.components.ReflectedCard
+import es.igarciadelamo.txoka.ui.components.cardStageBackground
 import es.igarciadelamo.txoka.ui.components.rememberCardMotionController
 import es.igarciadelamo.txoka.ui.components.toComposeColor
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -83,14 +85,9 @@ internal fun LibraryCoverFlow(
     val upper = (lower + 1).coerceAtMost(contacts.lastIndex)
     val colors = categoryColors(contacts[lower], organization)
     val next = categoryColors(contacts[upper], organization)
-    val backdrop = listOf(
-        lerp(colors.first, next.first, position - lower),
-        lerp(
-            colors.second,
-            next.second,
-            position - lower,
-        ),
-    )
+    val left = lerp(colors.first, next.first, position - lower)
+    val right = lerp(colors.second, next.second, position - lower)
+    val widthFraction = if (landscape) 1f else .84f
     val centered = contacts[pager.currentPage.coerceIn(contacts.indices)]
     LaunchedEffect(pager, contacts) {
         snapshotFlow { pager.currentPage }.distinctUntilChanged().collect {
@@ -98,25 +95,30 @@ internal fun LibraryCoverFlow(
         }
     }
     Column(
-        modifier.fillMaxSize().background(Brush.linearGradient(backdrop)),
+        modifier.fillMaxSize().clipToBounds().background(Color.Black),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (!landscape) {
-            Text(
-                text = categoryName(centered, organization),
-                modifier = Modifier.padding(12.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = .94f), CircleShape).padding(12.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Box(
+                Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(left, right))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = categoryName(centered, organization),
+                    modifier = Modifier.padding(12.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .94f), CircleShape).padding(12.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
         CoverFlowStage(
             contacts = contacts,
             pager = pager,
-            landscape = landscape,
+            widthFraction = widthFraction,
             visible = visible,
             onOpenCard = onOpenCard,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().cardStageBackground(left, right, widthFraction),
         )
         if (!landscape) {
             TextButton(
@@ -139,7 +141,7 @@ internal fun LibraryCoverFlow(
 private fun CoverFlowStage(
     contacts: List<ReceivedContact>,
     pager: PagerState,
-    landscape: Boolean,
+    widthFraction: Float,
     visible: Boolean,
     onOpenCard: (ReceivedContact) -> Unit,
     modifier: Modifier = Modifier,
@@ -148,9 +150,8 @@ private fun CoverFlowStage(
     val scope = rememberCoroutineScope()
     val motion = if (visible && animations) rememberCardMotionController().motion else CardMotion()
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val availableWidth = (maxWidth * if (landscape) 1f else .84f).coerceAtLeast(1.dp)
-        val availableHeight = (maxHeight - 8.dp).coerceAtLeast(1.dp)
-        val cardWidth = minOf(availableWidth, availableHeight * PHYSICAL_CARD_RATIO)
+        val cardWidth = minOf(maxWidth * widthFraction, maxHeight * REFLECTED_CARD_RATIO)
+        if (cardWidth < 1.dp) return@BoxWithConstraints
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
@@ -164,16 +165,19 @@ private fun CoverFlowStage(
             val distance = abs(offset).coerceAtMost(1f)
             val active = page == pager.currentPage && !pager.isScrollInProgress && visible
             val description = stringResource(R.string.library_open_card, contacts[page].name)
-            Box(
-                Modifier.width(cardWidth).height(cardWidth / PHYSICAL_CARD_RATIO)
+            ReflectedCard(
+                Modifier.width(cardWidth)
                     .zIndex(1f - distance)
                     .graphicsLayer {
                         rotationY = offset.coerceIn(-1f, 1f) * 54f
                         scaleX = 1f - distance * .13f
                         scaleY = 1f - distance * .13f
                         cameraDistance = 18f * density
-                    }
-                    .clickable(role = Role.Button, onClick = {
+                    },
+            ) {
+                LibraryCard(
+                    contacts[page],
+                    modifier = Modifier.clickable(role = Role.Button, onClick = {
                         if (page == pager.currentPage) {
                             onOpenCard(contacts[page])
                         } else {
@@ -182,13 +186,9 @@ private fun CoverFlowStage(
                             }
                         }
                     })
-                    .semantics { contentDescription = description },
-            ) {
-                LibraryCard(
-                    contacts[page],
+                        .semantics { contentDescription = description },
                     motion = if (active) motion else CardMotion(),
-                    paused =
-                    !active || !animations,
+                    paused = !active || !animations,
                 )
             }
         }
@@ -300,7 +300,7 @@ internal fun categoryName(contact: ReceivedContact, organization: LibraryOrganiz
     organization.categories.firstOrNull { it.id == organization.assignments[contact.id] }?.name
         ?: stringResource(R.string.library_uncategorized)
 
-private fun categoryColors(contact: ReceivedContact, organization: LibraryOrganization): Pair<Color, Color> {
+internal fun categoryColors(contact: ReceivedContact, organization: LibraryOrganization): Pair<Color, Color> {
     val category = organization.categories.firstOrNull { it.id == organization.assignments[contact.id] }
     val first = category?.accent?.toComposeColor() ?: UncategorizedBackdrop
     val second = category?.accent2?.toComposeColor() ?: first

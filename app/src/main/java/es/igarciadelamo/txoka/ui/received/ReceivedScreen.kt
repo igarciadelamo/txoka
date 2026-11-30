@@ -2,7 +2,6 @@ package es.igarciadelamo.txoka.ui.received
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -87,6 +86,7 @@ import es.igarciadelamo.txoka.ui.library.LibraryModeControl
 import es.igarciadelamo.txoka.ui.library.LibraryOrganizer
 import es.igarciadelamo.txoka.ui.library.LibraryPagerControls
 import es.igarciadelamo.txoka.ui.library.LibraryShelves
+import es.igarciadelamo.txoka.ui.library.categoryColors
 import es.igarciadelamo.txoka.ui.library.categoryName
 import es.igarciadelamo.txoka.ui.library.libraryProfile
 import es.igarciadelamo.txoka.ui.theme.Corners
@@ -102,6 +102,7 @@ private data class LibraryCallbacks(
     val organize: () -> Unit,
     val receive: () -> Unit,
     val filter: (LibraryFilter) -> Unit,
+    val categoryFilter: (String?) -> Unit,
     val viewMode: (LibraryViewMode) -> Unit,
     val favorite: (Long, Boolean) -> Unit,
     val centered: (Long) -> Unit,
@@ -118,6 +119,7 @@ fun ReceivedScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onFilterChange: (LibraryFilter) -> Unit = {},
+    onCategoryFilterChange: (String?) -> Unit = {},
     onViewModeChange: (LibraryViewMode) -> Unit = {},
     onSaveCategory: (LibraryCategory) -> Unit = {},
     onDeleteCategory: (String) -> Unit = {},
@@ -142,30 +144,18 @@ fun ReceivedScreen(
         organize = { organize = true },
         receive = onReceive,
         filter = onFilterChange,
+        categoryFilter = onCategoryFilterChange,
         viewMode = onViewModeChange,
         favorite = onFavorite,
         centered = { centeredId = it },
     )
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val libraryVisible = viewer == null && !organize
+        val requestClear = { confirmClear = true }
         if (maxWidth > maxHeight) {
-            LandscapeLibrary(
-                state,
-                centeredId,
-                callbacks,
-                onQueryChange,
-                { confirmClear = true },
-                onBack,
-                viewer == null && !organize,
-            )
+            LandscapeLibrary(state, centeredId, callbacks, onQueryChange, requestClear, onBack, libraryVisible)
         } else {
-            PortraitLibrary(
-                state,
-                callbacks,
-                onQueryChange,
-                { confirmClear = true },
-                onBack,
-                viewer == null && !organize,
-            )
+            PortraitLibrary(state, callbacks, onQueryChange, requestClear, onBack, libraryVisible)
         }
         if (!organize) {
             SnackbarHost(
@@ -187,7 +177,16 @@ fun ReceivedScreen(
             onReorderCategories = onReorderCategories,
         )
     }
-    viewer?.let { CardViewer(it.libraryProfile(), onDismiss = { viewerId = null }) }
+    viewer?.let {
+        val (start, end) = categoryColors(it, state.organization)
+        CardViewer(
+            profile = it.libraryProfile(),
+            allowQr = false,
+            onDismiss = { viewerId = null },
+            stageStart = start,
+            stageEnd = end,
+        )
+    }
     if (confirmClear) {
         ClearLibraryDialog(
             count = state.libraryCount,
@@ -216,7 +215,7 @@ private fun PortraitLibrary(
             onQueryChange,
             Modifier.contentWidth().padding(horizontal = Spacing.xl, vertical = Spacing.sm),
         )
-        LibraryFilters(state.filter, callbacks.filter, Modifier.contentWidth())
+        LibraryFilters(state, callbacks.filter, callbacks.categoryFilter, Modifier.contentWidth())
         LibraryPresentation(state, callbacks, landscape = false, visible, Modifier.weight(1f))
         LibraryModeControl(
             state.organization.viewMode,
@@ -243,7 +242,7 @@ private fun LandscapeLibrary(
         ) {
             LibraryRailHeader(state.hasContacts, onClear, onBack, callbacks.organize)
             SearchField(state.query, onQueryChange, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
-            LibraryFilters(state.filter, callbacks.filter)
+            LibraryFilters(state, callbacks.filter, callbacks.categoryFilter)
             val contact = state.contacts.firstOrNull { it.id == centeredId } ?: state.contacts.firstOrNull()
             if (state.organization.viewMode == LibraryViewMode.COVER_FLOW && contact != null) {
                 Text(
@@ -269,7 +268,13 @@ private fun LandscapeLibrary(
             }
             LibraryModeControl(state.organization.viewMode, callbacks.viewMode)
         }
-        LibraryPresentation(state, callbacks, landscape = true, visible, Modifier.weight(1f).fillMaxHeight())
+        LibraryPresentation(
+            state,
+            callbacks,
+            landscape = true,
+            visible,
+            Modifier.weight(1f).fillMaxHeight().clipToBounds(),
+        )
     }
 }
 
@@ -314,9 +319,10 @@ private fun LibraryPresentation(
     modifier: Modifier = Modifier,
 ) {
     if (state.contacts.isEmpty()) {
+        val hasFilters = state.categoryFilterId != null || state.filter == LibraryFilter.FAVORITES
         EmptyState(
             isLoading = state.isLoading,
-            searching = state.query.isNotBlank() || state.filter == LibraryFilter.FAVORITES,
+            searching = state.query.isNotBlank() || hasFilters,
             canReceive = state.canReceive,
             onReceive = callbacks.receive,
             modifier = modifier,
@@ -338,32 +344,6 @@ private fun LibraryPresentation(
             )
             LibraryViewMode.SHELVES -> LibraryShelves(state.sections, callbacks.openCard, callbacks.organize, modifier)
             LibraryViewMode.LIST -> ContactList(state.items, callbacks.openContact, modifier.contentWidth())
-        }
-    }
-}
-
-@Composable
-private fun LibraryFilters(filter: LibraryFilter, onChange: (LibraryFilter) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LibraryFilter.entries.forEach { option ->
-            FilterChip(
-                selected = filter == option,
-                onClick = { onChange(option) },
-                label = {
-                    Text(
-                        stringResource(
-                            when (option) {
-                                LibraryFilter.ALL -> R.string.library_filter_all
-                                LibraryFilter.FAVORITES -> R.string.library_filter_favorites
-                                LibraryFilter.RECENT -> R.string.library_filter_recent
-                            },
-                        ),
-                    )
-                },
-            )
         }
     }
 }
@@ -572,7 +552,7 @@ private fun EmptyState(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = stringResource(
-                        if (searching) R.string.received_empty else R.string.received_empty_title,
+                        if (searching) R.string.library_filters_empty else R.string.received_empty_title,
                     ),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
