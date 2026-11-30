@@ -5,6 +5,34 @@ All notable changes to Txoka are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version here matches `versionName` in
 `app/build.gradle.kts`; `versionCode` follows the Play upload order.
 
+## [1.1.0] - 2026-11-30
+
+`versionCode` 2. The Room schema stays at version 2, so updating keeps the card, the library and the
+notes.
+
+### Added
+
+- **Receive without a card.** A phone with no card listens instead of offering to send, says it is
+  ready to receive and still offers to create the card. Creating one switches the hub back to Send.
+- **Receive a card** in the empty library, which returns to the hub in Receive mode.
+- **Undo** deleting a single received contact from the snackbar.
+
+### Changed
+
+- Library search ignores accents and matches phone numbers by digits, so `jose` finds `José` and
+  `600112233` finds `+34 600 11 22 33`.
+- The received-card note saves when leaving the screen; the save button is gone.
+- Social links on a received card say they open outside the app.
+- Settings hides the sharing group when there is no card.
+
+### Fixed
+
+- Card initials stay readable on every palette, including dark cards.
+- Incoming vCards are sanitised before they are queued.
+- The hub keeps listening without a card: a received card no longer opens a return offer that has
+  nothing to send and stops reading for a minute.
+- The hub keeps the screen on while NFC is enabled, with or without a card.
+
 ## [1.0.0] - 2026-11-12
 
 First public release. `versionCode` 1, minimum Android 8.0 (API 26), Room schema version 2.
@@ -58,3 +86,4 @@ First public release. `versionCode` 1, minimum Android 8.0 (API 26), Room schema
 - Open-source licence: GPL-3.0-only, with third-party notices in `THIRD_PARTY_NOTICES.md`.
 
 [1.0.0]: https://github.com/igarciadelamo/txoka/releases/tag/v1.0.0
+[1.1.0]: https://github.com/igarciadelamo/txoka/releases/tag/v1.1.0

@@ -17,6 +17,8 @@ by GitHub Pages, which serves `docs/` only.
 | Full description | es-ES | 4000 | below |
 | Release notes 1.0 | en-GB | 500 | `First release. Create your card once and share it by holding two phones together. No account, no tracking, no internet permission.` |
 | Release notes 1.0 | es-ES | 500 | `Primera versión. Crea tu tarjeta una vez y compártela acercando dos móviles. Sin cuenta, sin rastreo y sin permiso de internet.` |
+| Release notes 1.1 | en-GB | 500 | `Receive cards without creating yours first: the hub now listens, and the empty library offers Receive a card. Search ignores accents and matches phone numbers by digits, notes save on their own, deleting a card can be undone, and social links say they open outside the app. Also fixes dark-card readability and sanitises incoming vCards.` |
+| Release notes 1.1 | es-ES | 500 | `Recibe tarjetas sin crear la tuya primero: el inicio ahora escucha y la biblioteca vacía ofrece Recibir una tarjeta. La búsqueda ignora acentos y busca por dígitos, las notas se guardan solas, puedes deshacer un borrado y los enlaces sociales avisan de que se abren fuera de la app. También corrige la legibilidad en tarjetas oscuras y sanea las vCards recibidas.` |
 
 Category: **Tools**. Tags: `Tools`, `Productivity`.
 Contact email: `isidro.garcia@gmail.com`. Website: `https://github.com/igarciadelamo/txoka`.
