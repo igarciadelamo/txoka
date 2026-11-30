@@ -81,9 +81,9 @@ fun ShareScreen(
 ) {
     val context = LocalContext.current
 
-    if (profile != null) {
-        KeepScreenOn(enabled = nfc == NfcStatus.Enabled)
-    }
+    // Both roles need the display on: HCE only answers with it on, and reader mode stops when the
+    // activity pauses. The empty hub is listening too, so the rule does not depend on the card.
+    KeepScreenOn(enabled = nfc == NfcStatus.Enabled)
 
     Column(
         modifier = modifier
