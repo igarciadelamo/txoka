@@ -12,7 +12,7 @@ cards received. It is local-first: no backend, no account and no `INTERNET` perm
 - Hilt for DI, coroutines/Flow, Room for received contacts, DataStore for profile/settings,
   libphonenumber for phone handling, Manrope as the bundled font.
 - Packages: `ui/`, `domain/`, `data/`, `nfc/`, `di/`.
-- Version 1.0 (`versionCode = 1`). Room database version 2; the schema is exported to
+- Version 1.1 (`versionCode = 2`). Room database version 2; the schema is exported to
   `app/schemas/` and committed, and every version bump must ship a real `Migration` (release builds
   have no destructive fallback).
 

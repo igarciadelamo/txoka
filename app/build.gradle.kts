@@ -81,8 +81,8 @@ android {
         applicationId = "es.igarciadelamo.txoka"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         buildConfigField("boolean", "ENABLE_RECEIVE_SIMULATOR", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
