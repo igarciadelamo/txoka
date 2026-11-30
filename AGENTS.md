@@ -134,8 +134,9 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   Send emulates with foreground dispatch and the preferred HCE service. The role is session only, in
   memory, and resets to Send.
   After a card arrives while receiving, the phone offers its own for 60 s with a Cancel action and a
-  live countdown. The window runs on the real clock, so it keeps counting while the app is in the
-  background and the countdown only shows the time that is actually left.
+  live countdown. Only a phone with a card arms the window; without one it keeps listening. The
+  window runs on the real clock, so it keeps counting while the app is in the background and the
+  countdown only shows the time that is actually left.
 - Editor: back discards (there is no Discard button), the footer is a single full-width Save, and
   "Delete card" lives in the app-bar overflow menu with a confirmation dialog.
 - Cards always use a two-colour gradient; 7 presets in a 4×2 grid plus a custom colour picked on a
