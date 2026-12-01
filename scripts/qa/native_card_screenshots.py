@@ -19,9 +19,10 @@ TEST_CLASS = PACKAGE + ".review.NativeReviewScreenshotsTest"
 RENDER_TEST_CLASS = PACKAGE + ".ui.components.artwork.CardMosaicRenderingTest"
 MATERIAL_TEST_CLASS = PACKAGE + ".ui.components.CardMaterialRenderingTest"
 SVG_MATERIAL_TEST_CLASS = PACKAGE + ".ui.components.NativeSvgMaterialIntegrationTest"
-EXPECTED_TESTS = 29
+EXPECTED_TESTS = 31
 FEEDBACK_TEST_CLASSES = [PACKAGE + ".ui.components.CardReflectionTest",
                          PACKAGE + ".ui.components.PersonalCardPresentationTest",
+                         PACKAGE + ".ui.received.LibraryCategoryPagerTest",
                          PACKAGE + ".ui.qr.PersonalQrPngTest"]
 ROOM_TEST_CLASSES = [PACKAGE + ".data.received.ReceivedContactDaoTest",
                      PACKAGE + ".data.received.TxokaMigrationTest"]

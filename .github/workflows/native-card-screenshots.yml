@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  APP_SOURCE_SHA: "5865565d20dcff939dfd686d31667c010d01dd8a"
+  APP_SOURCE_SHA: "e8688f7ec672e18ad717d5862edbfac04a05bb2f"
 
 concurrency:
   group: personal-library-feedback

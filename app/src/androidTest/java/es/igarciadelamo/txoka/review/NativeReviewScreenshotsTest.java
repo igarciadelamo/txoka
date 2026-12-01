@@ -36,7 +36,7 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class NativeReviewScreenshotsTest {
     private static final String APP = "es.igarciadelamo.txoka";
-    private static final String APP_SOURCE = "5865565d20dcff939dfd686d31667c010d01dd8a";
+    private static final String APP_SOURCE = "e8688f7ec672e18ad717d5862edbfac04a05bb2f";
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final Context context = instrumentation.getTargetContext();
     private final UiAutomation automation = instrumentation.getUiAutomation();
@@ -62,7 +62,7 @@ public final class NativeReviewScreenshotsTest {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)));
             waitFor("Marta Ruiz", false, 30000, true);
             SystemClock.sleep(6000);
-            capture("01-personal-leisure", "Leisure card above the reflected black floor", false,
+            capture("01-personal-leisure", "Leisure card directly on the hub without a floor or reflection", false,
                     "Leisure", "Marta Ruiz", "View card full screen");
             tap("Leisure", false);
             capture("02-personal-card-menu", "Personal slot selection and QR image backup actions", false,
@@ -103,14 +103,14 @@ public final class NativeReviewScreenshotsTest {
             tap("Back to card", false);
             shell("settings put system user_rotation 1");
             waitForLandscape();
-            assertLandscapeCard("personal_landscape_card", "Marta Ruiz", false, 0.55);
-            capture("08-personal-landscape", "Complete personal card and reflection beside the hub controls", false,
+            assertLandscapeCard("personal_landscape_card", "Marta Ruiz", false, false);
+            capture("08-personal-landscape", "Complete personal card centered beside the hub controls without reflection", false,
                     "Marta Ruiz", "View card full screen");
             tap("View card full screen", true);
             tap("Pause animation", true);
             assertChecked("Pause animation", "Viewer pause did not engage");
-            assertLandscapeCard("personal_viewer_landscape_card", "Marta Ruiz", false, 0.75);
-            capture("09-viewer-landscape", "Full-screen personal card with reflection and separate motion controls", false,
+            assertLandscapeCard("personal_viewer_landscape_card", "Marta Ruiz", false, true);
+            capture("09-viewer-landscape", "Centered personal card with balanced reflection space and separate motion controls", false,
                     "Marta Ruiz", "Show QR", "Close card viewer", "Card tilt joystick");
             tap("Close card viewer", true);
             shell("settings put system user_rotation 0");
@@ -154,14 +154,14 @@ public final class NativeReviewScreenshotsTest {
         int reached = swipeCoverFlow("Open Nerea Vidal card", 3, 7);
         probes.put("coverflow_native_swipe_advanced", reached > 3);
         goToPosition(3, 7);
-        tap("Categories", false);
-        tap("Friends", false);
+        tapClickableLabel("Categories");
+        tapClickableLabel("Friends");
         goToPosition(1, 2);
         capture("12-library-category-filter", "Category filter limits the visual library to the two Friends cards", false,
                 "Open Nerea Vidal card", "Friends", "1 of 2");
         probes.put("category_filter_narrows_received_cards", true);
-        tap("Friends", false);
-        tap("All categories", false);
+        tapClickableLabel("Friends");
+        tapClickableLabel("All categories");
         goToPosition(3, 7);
         shell("settings put system user_rotation 1");
         waitForLandscape();
@@ -173,7 +173,7 @@ public final class NativeReviewScreenshotsTest {
         tap("Pause animation", true);
         assertChecked("Pause animation", "Received-card viewer pause did not engage");
         assertNoQr("received_viewer_landscape_no_qr");
-        assertLandscapeCard("received_viewer_landscape_card", "Nerea Vidal", false, 0.75);
+        assertLandscapeCard("received_viewer_landscape_card", "Nerea Vidal", false, true);
         capture("14-received-viewer-landscape", "Received card in landscape: front, reflection and motion controls only", false,
                 "Nerea Vidal", "Close card viewer", "Card tilt joystick");
         shell("settings put system user_rotation 0");
@@ -316,12 +316,11 @@ public final class NativeReviewScreenshotsTest {
         if (difference > 8) throw new AssertionError("Carousel background did not follow " + category + ": " + difference);
     }
 
-    private void assertLandscapeCard(String key, String label, boolean description, double minimumHeight) throws Exception {
+    private void assertLandscapeCard(String key, String label, boolean description, boolean reflected) throws Exception {
         updateScreenDimensions();
         List<Node> nodes = snapshot(key);
         Node card = inspectLandscapeCard(key, label, description, nodes);
-        double heightFraction = (double) card.bounds.height() / screenHeight;
-        if (heightFraction < minimumHeight) throw new AssertionError("Landscape card leaves too much vertical space: " + heightFraction);
+        assertCardFraming(key, card, nodes, reflected);
     }
 
     private void assertLandscapeLibraryCard(String key, String label) throws Exception {
@@ -340,7 +339,35 @@ public final class NativeReviewScreenshotsTest {
         if (Math.abs((double) card.bounds.width() / card.bounds.height() - 85.6 / 53.98) > .006) {
             throw new AssertionError("The landscape library card changed its physical ratio");
         }
+        assertCardFraming(key, card, nodes, true);
         probes.getJSONObject(key).put("side_controls_clear_of_card", true);
+    }
+
+    private void assertCardFraming(String key, Node card, List<Node> nodes, boolean reflected) throws Exception {
+        Node stage = null;
+        for (Node candidate : nodes) {
+            if (!isLibraryContainer(candidate) || !candidate.bounds.contains(card.bounds)
+                    || candidate.bounds.width() <= card.bounds.width() + 2
+                    || candidate.bounds.height() < card.bounds.height()) continue;
+            if (stage == null || area(candidate.bounds) < area(stage.bounds)) stage = candidate;
+        }
+        if (stage == null) throw new AssertionError("Cannot inspect the card's available stage");
+        double stageHeightPerCard = reflected ? 1 + 2 * (.15 + .008) : 1;
+        double expectedHeight = Math.min(stage.bounds.width() / (85.6 / 53.98),
+                stage.bounds.height() / stageHeightPerCard);
+        int top = card.bounds.top - stage.bounds.top;
+        int bottom = stage.bounds.bottom - card.bounds.bottom;
+        probes.getJSONObject(key).put("stage_bounds", stage.bounds.flattenToString())
+                .put("expected_fitted_card_height", expectedHeight)
+                .put("top_margin", top).put("bottom_margin", bottom)
+                .put("reflection_space_reserved", reflected);
+        if (Math.abs(top - bottom) > 3) {
+            throw new AssertionError("Card is not centered in its stage: top=" + top + ", bottom=" + bottom);
+        }
+        if (Math.abs(card.bounds.height() - expectedHeight) > 4) {
+            throw new AssertionError("Card does not use its available stage: expected " + expectedHeight
+                    + "px, measured " + card.bounds.height() + "px");
+        }
     }
 
     private boolean isLibraryContainer(Node node) {
@@ -581,6 +608,38 @@ public final class NativeReviewScreenshotsTest {
         Node node = waitFor(label, description, 15000, false);
         shell("input tap " + node.bounds.centerX() + " " + node.bounds.centerY());
         SystemClock.sleep(800);
+    }
+
+    private void tapClickableLabel(String label) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + 15000;
+        do {
+            snapshot("clickable-" + label.replace(' ', '-'));
+            AccessibilityNodeInfo root = freshRoot();
+            AccessibilityNodeInfo button = root == null ? null : findClickableLabel(root, root, label, 0);
+            if (button != null) {
+                Rect bounds = nativeBounds(button);
+                shell("input tap " + bounds.centerX() + " " + bounds.centerY());
+                SystemClock.sleep(800);
+                return;
+            }
+            SystemClock.sleep(300);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Clickable native control did not appear: " + label);
+    }
+
+    private static AccessibilityNodeInfo findClickableLabel(AccessibilityNodeInfo node,
+            AccessibilityNodeInfo root, String label, int depth) {
+        if (depth > 60 || !node.isEnabled() || !node.isVisibleToUser()) return null;
+        if (label.equals(string(node.getText()))) {
+            AccessibilityNodeInfo button = enabledClickableAncestor(node, root);
+            if (button != null) return button;
+        }
+        for (int index = 0; index < node.getChildCount(); index++) {
+            AccessibilityNodeInfo child = node.getChild(index);
+            AccessibilityNodeInfo found = child == null ? null : findClickableLabel(child, root, label, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private void tapCardAction(String cardName, String action) throws Exception {
