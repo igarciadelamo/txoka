@@ -173,9 +173,10 @@ pieces are `ContactCard` (one proportional card face across views), `TxokaField`
 shared buttons, so screens do not invent their own paddings.
 
 The library and full-screen card viewer adapt to the current window orientation. In landscape,
-the immersive viewer hides system bars and fits the full ISO ID-1 card above its fading
-reflection. Movement and close controls occupy a separate rail. The QR control appears for
-personal cards. The landscape library clips its cards and reflections to the available stage
+the immersive viewer hides system bars and centres the full ISO ID-1 card with equal space
+above and below its face; the lower space holds its fading reflection. The main hub shows the
+personal card directly, without a reflective floor. Movement and close controls occupy a separate
+rail. The QR control appears for personal cards. The landscape library clips its cards and reflections to the available stage
 beside its own controls. Sensor and animation work pauses while
 another viewer or editor covers the previews.
 

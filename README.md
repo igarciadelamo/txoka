@@ -32,7 +32,8 @@ there is no backend, no account and no `INTERNET` permission.
   lettering. Choose where a colour applies on a miniature card, use 36 instant presets or confirm
   a custom HSV/HEX colour. Light and dark themes follow the system. Lighting responds to both
   tilt axes, with a manual joystick, centering and pause controls. The landscape viewer fits the
-  complete card and its reflection, with controls beside it.
+  complete card with balanced margins and a reflection below it, with controls beside it. The main
+  screen shows your personal card directly, without a reflective floor.
 - **Direct NFC and QR sharing.** **Send** offers the selected personal card and **Receive** listens.
   Double-tap your card, or use **Show QR**, to turn it over without shifting its layout. Its QR
   carries the contact details and supported design. Received cards have no QR display or export

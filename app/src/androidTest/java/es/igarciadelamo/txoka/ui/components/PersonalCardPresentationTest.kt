@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -51,7 +53,7 @@ class PersonalCardPresentationTest {
     @Test
     fun landscapeHubFitsTheWholeCardAndFlipsInPlace() {
         compose.setContent {
-            TxokaTheme {
+            TxokaTheme(darkTheme = false) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     PersonalHub(Modifier.fillMaxWidth().height(minOf(maxHeight, maxWidth * .62f)).testTag("hub"))
                 }
@@ -65,6 +67,12 @@ class PersonalCardPresentationTest {
         assertTrue(card.width > host.width * .35f)
         assertTrue(card.top >= host.top && card.bottom < host.bottom)
         assertTrue(card.right <= edit.left || edit.right <= card.left)
+        val pixels = compose.onNodeWithTag("hub").captureToImage().toPixelMap()
+        val belowCard = pixels[
+            (card.center.x - host.left).toInt(),
+            (card.bottom - host.top + 2).toInt(),
+        ]
+        assertTrue("The hub must have no reflective floor", belowCard.red > .7f && belowCard.green > .7f)
         assertBothTurnsKeepHeightAndPosition()
     }
 

@@ -80,6 +80,7 @@ internal fun LibraryCoverFlow(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
 ) {
+    if (contacts.isEmpty()) return
     val position = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, contacts.lastIndex.toFloat())
     val lower = floor(position).toInt()
     val upper = (lower + 1).coerceAtMost(contacts.lastIndex)
@@ -159,12 +160,13 @@ private fun CoverFlowStage(
             pageSpacing = -cardWidth * .58f,
             contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
             beyondViewportPageCount = 1,
-            key = { contacts[it].id },
+            key = { contacts.getOrNull(it)?.id ?: "missing-card-$it" },
         ) { page ->
+            val contact = contacts.getOrNull(page) ?: return@HorizontalPager
             val offset = pager.currentPage - page + pager.currentPageOffsetFraction
             val distance = abs(offset).coerceAtMost(1f)
             val active = page == pager.currentPage && !pager.isScrollInProgress && visible
-            val description = stringResource(R.string.library_open_card, contacts[page].name)
+            val description = stringResource(R.string.library_open_card, contact.name)
             ReflectedCard(
                 Modifier.width(cardWidth)
                     .zIndex(1f - distance)
@@ -176,10 +178,10 @@ private fun CoverFlowStage(
                     },
             ) {
                 LibraryCard(
-                    contacts[page],
+                    contact,
                     modifier = Modifier.clickable(role = Role.Button, onClick = {
                         if (page == pager.currentPage) {
-                            onOpenCard(contacts[page])
+                            onOpenCard(contact)
                         } else {
                             scope.launch {
                                 if (animations) pager.animateScrollToPage(page) else pager.scrollToPage(page)

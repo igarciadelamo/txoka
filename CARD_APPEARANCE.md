@@ -84,8 +84,9 @@ favourites and view mode. Library organisation adds no Room schema change and no
 field. Library category names, icons and colours, card order and favourites never enter STYLE,
 legacy accent fields or the contact vCard. The 768-byte NDEF and 2,048-byte QR budgets are unchanged.
 
-Portrait and landscape keep the ISO ID-1 ratio. The landscape viewer fits the complete card
-above its reflection and reserves a separate area for controls. The library likewise clips its
+Portrait and landscape keep the ISO ID-1 ratio. The hub shows the card without a reflection.
+The viewer centres the complete card face with equal upper and lower margins, with its reflection
+inside the lower margin, and reserves a separate area for controls. The library likewise clips its
 carousel to the space beside its controls. Rotation must preserve the selected card, open
 viewer, playback state and category draft.
 
