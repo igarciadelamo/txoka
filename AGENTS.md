@@ -197,6 +197,7 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
     `HairlineDark = 0x33FFFFFF`) and an 8 dp, 7%-black shadow.
 - Hub: no bottom quick actions. Edit and expand actions sit in the card section heading, leaving
   its initials and content unobstructed. A contacts icon (no numeric badge) sits in the app bar left of Settings.
+  Show the personal card directly on the screen background, without a floor or reflection.
 - The hub sharing module is a two-state control (Send / Receive), not an on/off switch, because
   "stop sending" means "start receiving". The role also picks the NFC mechanism: Receive reads with
   `enableReaderMode` (needed on vendor builds that never dispatch NDEF intents to third-party apps),
@@ -241,6 +242,7 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   Landscape Cover Flow places controls in a side rail and clips the carousel and reflections to
   the card area. The landscape viewer hides system bars, restores their previous state on dismissal
   and keeps the full card and its reflection clear of its controls. Keep 48 dp controls and
+  equal space above and below the card face, reserving the lower space for its reflection. Keep
   scrolling access when height is limited.
   Sheets scroll and pin their actions, because a bottom sheet is shorter than its content in
   landscape. The hub must keep the complete personal card visible in landscape. The appearance

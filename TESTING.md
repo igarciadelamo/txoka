@@ -267,8 +267,10 @@ Use fictional received cards with different materials and at least two cards per
   Rotate with an unsaved category draft and custom colour selection. The draft should survive
   rotation, and cancellation should discard it.
 - In landscape, check all four corners of the personal card in the hub and immersive viewer.
-  The viewer should fit the full card at its physical ratio (approximately 1.586) above its
-  reflection. In the landscape library, check the left controls while swiping and at rest.
+  The hub must show the card alone, without a reflective floor. The viewer should fit the full
+  card at its physical ratio (approximately 1.586), with equal space above and below its face;
+  the reflection sits in the lower margin. In the landscape library, check the left controls while
+  swiping and at rest.
   Card edges and reflections must stay inside the stage. Verify display cutouts, transient
   system bars, small windows and restoration of system-bar behaviour after closing.
 - Check 48 dp targets, TalkBack descriptions and ordering, light/dark themes, 200% font scale and

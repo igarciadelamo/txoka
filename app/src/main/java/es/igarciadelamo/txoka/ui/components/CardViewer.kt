@@ -2,6 +2,7 @@ package es.igarciadelamo.txoka.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -202,16 +203,23 @@ internal fun CardPresentationStage(
     onQrChange: (Boolean) -> Unit = {},
     stageStart: Color? = null,
     stageEnd: Color? = null,
+    reflected: Boolean = true,
 ) {
-    BoxWithConstraints(
-        modifier.cardStageBackground(
+    val backdrop = if (reflected) {
+        Modifier.cardStageBackground(
             stageStart ?: profile.card.accent.toComposeColor(),
             stageEnd ?: stageStart ?: profile.card.accent2.toComposeColor(),
-        ).padding(Spacing.xs),
+        )
+    } else {
+        Modifier
+    }
+    BoxWithConstraints(
+        modifier.then(backdrop).padding(Spacing.xs),
         contentAlignment = Alignment.Center,
     ) {
-        val cardWidth = minOf(maxWidth, maxHeight * REFLECTED_CARD_RATIO)
-        ReflectedCard(Modifier.width(cardWidth)) {
+        val ratio = if (reflected) REFLECTED_CARD_RATIO else PHYSICAL_CARD_RATIO
+        val cardWidth = minOf(maxWidth, maxHeight * ratio)
+        val card: @Composable () -> Unit = {
             ContactCard(
                 profile = profile,
                 motion = motion,
@@ -221,6 +229,11 @@ internal fun CardPresentationStage(
                 onQrVisibleChange = onQrChange,
                 showQrControls = false,
             )
+        }
+        if (reflected) {
+            ReflectedCard(Modifier.width(cardWidth), card)
+        } else {
+            Box(Modifier.width(cardWidth).aspectRatio(PHYSICAL_CARD_RATIO)) { card() }
         }
     }
 }

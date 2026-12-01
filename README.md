@@ -13,52 +13,51 @@
   <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white">
 </p>
 
-<p align="center">
-  <img src="store/screenshots/readme/01-hub.jpg" width="180" alt="The hub: your card and the Send / Receive control">
-  <img src="store/screenshots/readme/02-incoming.jpg" width="180" alt="A card that arrived, waiting to be saved">
-  <img src="store/screenshots/readme/03-library.jpg" width="180" alt="The library of received cards">
-  <img src="store/screenshots/readme/04-editor.jpg" width="180" alt="The card editor">
-</p>
-
 Share a contact card by holding two NFC phones together or showing its QR code. The other person
 decides whether to keep it; over NFC, they can send theirs back on a second tap. Sharing is direct:
 there is no backend, no account and no `INTERNET` permission.
 
 ## What it does
 
-- **Your cards.** Keep separate Leisure and Work cards and select the one you want to share.
-  Your existing card starts in Leisure. Each card has its own name, contact details and design.
-  Choose a gradient, holographic, stained-glass, nacre, brushed-metal or flat background,
-  a local vector mosaic and a water,
-  earth, wind or fire effect. Name and contact data have independent lettering finishes, four size
-  presets and colours. The three material backgrounds use bundled textures edited from the
-  approved reference, with palette and lighting adjustments on the device. Older cards keep their
-  original gradient and automatic text contrast.
-- **Share.** The phone emulates an NFC Forum Type 4 Tag carrying a vCard 3.0 record. **Send**
-  advertises the active personal card and **Receive** listens. Double-tap your card, or use
-  **Show QR**, to flip it over and show a QR code on the chosen background. Double-tap again or
-  use the button to return.
-- **QR fallback.** Scan with the optional camera or import an image through the system file
-  picker. Txoka restores the contact and its supported style; another phone's camera may offer to
-  import the basic contact without the style. Scanning works offline. Camera permission is asked
-  only after **Use camera**; image import needs neither camera nor storage permission.
-- **Save or restore your card.** From your personal card menu, save its QR as a PNG to a
-  location you choose. To restore it, select Leisure or Work, open the PNG and confirm the
-  card preview. This restores the contact and design to that personal card.
-- **Receive.** Nothing is stored until you accept it. Cards that arrive while the sheet is open wait
-  in a queue instead of overwriting each other, and a card you already have is updated rather than
-  duplicated.
-- **Keep.** Browse received cards in Cover Flow, category shelves or a searchable list. Cover Flow
-  keeps the active card facing forward above its reflection. The category colour fades into a
-  black floor and changes as you swipe. All three views can filter by category, including
-  uncategorised cards. Open a received card full screen, or use its date,
-  private note, call/email actions and *Add to contacts* without asking for `WRITE_CONTACTS`.
-- **Organise.** Create categories with a name, icon and flat or two-colour gradient background;
-  reorder categories and cards, move cards between categories and mark favourites. This organisation
-  is private device metadata, stored separately from the received contacts and never shared by NFC or QR.
-- **Local and private.** No ads, no analytics, no crash reporting and no network access. NFC and QR
-  share the contact fields and appearance you choose; private notes and library organisation are
-  excluded. Links to a profile open in the browser: the app never fetches them.
+- **Leisure and Work cards.** Keep two independent personal cards, each with its own contact
+  details and design. Select which one to share. Your existing card becomes Leisure on upgrade;
+  editing or deleting one card preserves the other.
+- **A design built in layers.** Combine a background, mosaic, effect and lettering. Choose a
+  two-colour or four-corner gradient, hologram, stained glass, nacre, brushed metal or flat colour;
+  add one of 29 local mosaics; then select water, earth, wind/mist, fire or **No effect**.
+- **Independent lettering.** Give the name and contact details their own colour, size and finish.
+  Four size presets and six finishes include plain, embossed, raised, framed, metallic and bubble
+  lettering. Metallic shine follows the letters themselves. Text and spacing scale with the card.
+- **Visual editing and movement.** Compact previews show the selected background, mosaic and
+  lettering. Choose where a colour applies on a miniature card, use 36 instant presets or confirm
+  a custom HSV/HEX colour. Light and dark themes follow the system. Lighting responds to both
+  tilt axes, with a manual joystick, centering and pause controls. The landscape viewer fits the
+  complete card with balanced margins and a reflection below it, with controls beside it. The main
+  screen shows your personal card directly, without a reflective floor.
+- **Direct NFC and QR sharing.** **Send** offers the selected personal card and **Receive** listens.
+  Double-tap your card, or use **Show QR**, to turn it over without shifting its layout. Its QR
+  carries the contact details and supported design. Received cards have no QR display or export
+  action.
+- **QR images and personal backups.** Scan with the optional camera or open a QR image through
+  Android's file picker. Save your personal card as a QR PNG to a location you choose. To restore
+  it, select Leisure or Work, open the image and confirm the preview; the other personal card
+  stays intact. Camera access is requested only after **Use camera**. Image import and export
+  need no camera or storage permission.
+- **Receive with confirmation.** Nothing is stored until you accept it. Cards that arrive while
+  the sheet is open wait in a queue. Recognised contacts are updated instead of duplicated,
+  preserving your private notes. Open a received card full screen, call or email its author, or
+  use **Add to contacts** without granting `WRITE_CONTACTS`.
+- **A visual library.** Browse with a swipeable Cover Flow, category shelves or a searchable list.
+  The active card sits above its reflection, while its category colours blend into a black floor
+  and change as you swipe. Filter all three views by category, including uncategorised cards,
+  alongside search, favourites and recent cards.
+- **Your organisation.** Give categories custom names, icons and flat or two-colour backgrounds.
+  Reorder categories and cards, move cards between them and mark favourites. Categories, order,
+  notes and favourites stay on your device and never travel with the shared card.
+- **Offline by design.** No backend, account, ads, analytics, crash reporting or `INTERNET`
+  permission. Artwork and animation are bundled with the app; NFC and QR carry compact design
+  settings. Older readers retain the contact and its fallback colours. External profile links
+  open in the browser rather than being fetched by Txoka.
 
 ## Requirements
 
@@ -83,29 +82,22 @@ the way it does are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 The native implementation and compact wire format are documented in
 [`CARD_APPEARANCE.md`](CARD_APPEARANCE.md).
 
-The full-screen viewer keeps the card's ISO ID-1 proportions. In landscape it uses the available
-height in an immersive window with controls beside the card. QR display and export are available
-only for personal cards. Anyone who already has an exported QR image can copy it.
+## Screenshots and review
 
-## Appearance review
+**Current screenshots are pending capture for app revision `5865565`.** The previous images do
+not show the current reflective floor, Leisure/Work selection, personal QR backup or fixed
+landscape layouts. They are retained as historical evidence rather than displayed as the current
+interface:
 
-The [native library and landscape gallery](store/screenshots/library/README.md) shows the card
-materials, Cover Flow category backgrounds, shelves, organizer and immersive viewer in **22 raw
-Android screenshots** with fictional contact details. The older
-[editor gallery](store/screenshots/review/README.md) and
-[materials/QR gallery](store/screenshots/materials-qr/README.md) remain separate historical evidence.
+- [Library and landscape gallery](store/screenshots/library/README.md): 22 native Android captures
+  from app revision `d9c1c01`, including the older received-card QR flow.
+- [Materials and QR gallery](store/screenshots/materials-qr/README.md): the preceding material and
+  personal QR baseline.
+- [Editor gallery](store/screenshots/review/README.md): the earlier card editor.
 
-The library gallery records revision `d9c1c01`. Its screenshots predate the reflective floor,
-personal card selection and the removal of QR sharing from received cards. Device coverage
-and manual checks are recorded in [`TESTING.md`](TESTING.md).
-
-<p align="center">
-  <a href="store/screenshots/library/12-library-coverflow-work.png"><img src="store/screenshots/library/12-library-coverflow-work.png" width="200" alt="Native Cover Flow with the Work category background"></a>
-  <a href="store/screenshots/library/13-library-coverflow-friends.png"><img src="store/screenshots/library/13-library-coverflow-friends.png" width="200" alt="The Friends category changes the native carousel background"></a>
-</p>
-<p align="center">
-  <a href="store/screenshots/library/15-library-viewer-landscape-front.png"><img src="store/screenshots/library/15-library-viewer-landscape-front.png" width="660" alt="Received card using the landscape viewer height with controls beside it"></a>
-</p>
+All gallery contacts are fictional. Source revisions, validation results and pending device
+checks are recorded in [`TESTING.md`](TESTING.md). The latest changes have passed JVM and static
+checks; their new instrumented cases are compiled but still await device execution.
 
 ## Known limitations
 
@@ -122,6 +114,8 @@ and manual checks are recorded in [`TESTING.md`](TESTING.md).
 - The NFC message is limited to 768 bytes, including its record framing and Android Application
   Record. A larger card can be saved for QR sharing if its UTF-8 vCard fits the separate 2,048-byte
   QR limit; the editor warns that NFC is unavailable for that card.
+- QR export is available only for personal cards, but anyone with an exported QR image can copy
+  or read it; the image carries no proof of authorship.
 - Large QR codes need enough screen space and a clear view. Physical camera interoperability
   still needs device checks; other scanners may ignore Txoka's appearance extension.
 - Appearance and NFC interoperability need validation on physical phones. A sensorless device can

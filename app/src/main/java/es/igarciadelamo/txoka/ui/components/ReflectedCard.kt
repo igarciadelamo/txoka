@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -21,7 +22,7 @@ import kotlin.math.roundToInt
 private const val REFLECTION_HEIGHT = .15f
 private const val FLOOR_GAP = .008f
 private const val REFLECTION_SCALE = .72f
-private const val STAGE_HEIGHT = 1f + FLOOR_GAP + REFLECTION_HEIGHT
+private const val STAGE_HEIGHT = 1f + 2f * (FLOOR_GAP + REFLECTION_HEIGHT)
 internal const val REFLECTED_CARD_RATIO = PHYSICAL_CARD_RATIO / STAGE_HEIGHT
 
 /** The category colours meet a black floor at the foot of the centred card. */
@@ -33,7 +34,7 @@ internal fun Modifier.cardStageBackground(
 ): Modifier = clipToBounds().drawWithCache {
     val width = minOf(size.width * cardWidthFraction, size.height * REFLECTED_CARD_RATIO)
     val faceHeight = width / PHYSICAL_CARD_RATIO
-    val baseline = (size.height - faceHeight * STAGE_HEIGHT) / 2f + faceHeight
+    val baseline = (size.height + faceHeight) / 2f
     val tint = Brush.horizontalGradient(listOf(topLeft, topRight))
     val shadows = Brush.verticalGradient(
         0f to Color.Transparent,
@@ -51,8 +52,11 @@ internal fun Modifier.cardStageBackground(
 /** Replays the card's pixels on the floor without creating a second composable or sensor listener. */
 @Composable
 internal fun ReflectedCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.aspectRatio(REFLECTED_CARD_RATIO).drawFloorReflection()) {
-        Box(Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO), propagateMinConstraints = true) {
+    Box(modifier.aspectRatio(REFLECTED_CARD_RATIO), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO).drawFloorReflection(),
+            propagateMinConstraints = true,
+        ) {
             content()
         }
     }
@@ -61,9 +65,9 @@ internal fun ReflectedCard(modifier: Modifier = Modifier, content: @Composable (
 @Suppress("MagicNumber")
 private fun Modifier.drawFloorReflection(): Modifier = drawWithCache {
     val width = size.width.roundToInt()
-    val faceHeight = (size.width / PHYSICAL_CARD_RATIO).roundToInt()
+    val faceHeight = size.height.roundToInt()
     val floorStart = faceHeight * (1f + FLOOR_GAP)
-    val mirrorHeight = (size.height - floorStart).roundToInt().coerceAtLeast(0)
+    val mirrorHeight = (faceHeight * REFLECTION_HEIGHT).roundToInt().coerceAtLeast(0)
     val card = obtainGraphicsLayer()
     val mirror = obtainGraphicsLayer().apply { compositingStrategy = CompositingStrategy.Offscreen }
     val fade = Brush.verticalGradient(

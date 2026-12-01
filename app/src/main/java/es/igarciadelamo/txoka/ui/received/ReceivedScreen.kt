@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -89,6 +88,7 @@ import es.igarciadelamo.txoka.ui.library.LibraryShelves
 import es.igarciadelamo.txoka.ui.library.categoryColors
 import es.igarciadelamo.txoka.ui.library.categoryName
 import es.igarciadelamo.txoka.ui.library.libraryProfile
+import es.igarciadelamo.txoka.ui.library.rememberLibraryPagerState
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.Spacing
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
@@ -135,8 +135,8 @@ fun ReceivedScreen(
     LaunchedEffect(state.isLoading, state.allContacts, viewerId) {
         if (!state.isLoading && viewerId != null && viewer == null) viewerId = null
     }
-    var centeredId by remember { mutableStateOf<Long?>(null) }
-    val pager = rememberPagerState(pageCount = { state.contacts.size })
+    var centeredId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val pager = rememberLibraryPagerState(state.contacts, centeredId)
     val callbacks = LibraryCallbacks(
         pager = pager,
         openCard = { viewerId = it.id },

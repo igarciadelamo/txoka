@@ -29,6 +29,7 @@ import es.igarciadelamo.txoka.domain.library.LibraryOrganization
 import es.igarciadelamo.txoka.domain.profile.RgbColor
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import es.igarciadelamo.txoka.ui.library.LibraryCoverFlow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +45,7 @@ class CardReflectionTest {
         var leftInk by mutableStateOf(Color.Red)
         compose.setContent {
             ReflectedCard(Modifier.width(240.dp).background(Color.Black).testTag("reflection")) {
-                Canvas(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize().testTag("face")) {
                     drawRect(Color.Blue)
                     val halfWidth = size.width / 2
                     drawRect(leftInk, Offset(0f, size.height * .9f), Size(halfWidth, size.height * .1f))
@@ -55,10 +56,15 @@ class CardReflectionTest {
         val image = compose.onNodeWithTag("reflection")
         val pixels = image.captureToImage().toPixelMap()
         val face = pixels.width / PHYSICAL_CARD_RATIO
+        val stageBounds = image.fetchSemanticsNode().boundsInRoot
+        val faceBounds = compose.onNodeWithTag("face").fetchSemanticsNode().boundsInRoot
+        assertEquals(faceBounds.top - stageBounds.top, stageBounds.bottom - faceBounds.bottom, 1f)
+        val headroom = (pixels.height - face) / 2f
         val left = pixels.width / 4
         val right = left * 3
-        val near = (1.035f * face).toInt()
-        val far = (1.12f * face).toInt()
+        val near = (headroom + 1.035f * face).toInt()
+        val far = (headroom + 1.12f * face).toInt()
+        assertTrue(pixels[left, (headroom / 2).toInt()].blue < .04f)
         val leftMirror = pixels[left, near]
         val rightMirror = pixels[right, near]
         assertTrue(leftMirror.red in 0.15f..0.55f && leftMirror.green < .04f)

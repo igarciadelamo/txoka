@@ -66,8 +66,8 @@ import es.igarciadelamo.txoka.ui.components.CardQrControls
 import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.NfcWaves
+import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
-import es.igarciadelamo.txoka.ui.components.REFLECTED_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
 import es.igarciadelamo.txoka.ui.components.canShowQr
 import es.igarciadelamo.txoka.ui.components.contentWidth
@@ -167,6 +167,7 @@ private fun HubContent(profile: Profile, onEditProfile: () -> Unit, sharing: @Co
             allowQr = true,
             qrVisible = qrVisible,
             onQrChange = { qrVisible = it },
+            reflected = false,
         )
     }
     val actions: @Composable () -> Unit = { HubCardActions(onEditProfile) { viewerOpen = true } }
@@ -194,7 +195,7 @@ private fun HubContent(profile: Profile, onEditProfile: () -> Unit, sharing: @Co
                 ) {
                     Column(Modifier.contentWidth().verticalScroll(rememberScrollState())) {
                         actions()
-                        card(Modifier.fillMaxWidth().aspectRatio(REFLECTED_CARD_RATIO))
+                        card(Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO))
                         qr()
                         Box(Modifier.padding(top = Spacing.lg)) { sharing() }
                     }
