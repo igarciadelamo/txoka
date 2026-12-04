@@ -32,7 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -214,7 +217,8 @@ internal fun CardPresentationStage(
         Modifier
     }
     BoxWithConstraints(
-        modifier.then(backdrop).padding(Spacing.xs),
+        modifier.then(backdrop).padding(Spacing.xs)
+            .testTag("card-presentation-stage").semantics { testTagsAsResourceId = true },
         contentAlignment = Alignment.Center,
     ) {
         val ratio = if (reflected) REFLECTED_CARD_RATIO else PHYSICAL_CARD_RATIO
