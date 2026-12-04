@@ -36,7 +36,7 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class NativeReviewScreenshotsTest {
     private static final String APP = "es.igarciadelamo.txoka";
-    private static final String APP_SOURCE = "e8688f7ec672e18ad717d5862edbfac04a05bb2f";
+    private static final String APP_SOURCE = "c2a11daf57df5773fa96cd60f148e0eb91f01dd5";
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final Context context = instrumentation.getTargetContext();
     private final UiAutomation automation = instrumentation.getUiAutomation();
@@ -52,6 +52,9 @@ public final class NativeReviewScreenshotsTest {
         if (!output.isDirectory() && !output.mkdirs()) throw new IllegalStateException("Cannot create screenshot directory");
         String failure = null;
         try {
+            android.accessibilityservice.AccessibilityServiceInfo service = automation.getServiceInfo();
+            service.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+            automation.setServiceInfo(service);
             if (!APP_SOURCE.matches("[a-f0-9]{40}")) throw new IllegalStateException("App source SHA was not bound");
             shell("settings put system accelerometer_rotation 0");
             shell("settings put system user_rotation 0");
@@ -137,6 +140,11 @@ public final class NativeReviewScreenshotsTest {
                     .put("probes", probes);
             if (failure != null) metadata.put("failure", failure);
             write("capture-manifest.json", metadata.toString(2).getBytes(StandardCharsets.UTF_8));
+            automation.setRotation(UiAutomation.ROTATION_FREEZE_0);
+            shell("settings put system user_rotation 0");
+            shell("cmd uimode night no");
+            waitForPortrait();
+            SystemClock.sleep(1500);
         }
     }
 
@@ -346,6 +354,15 @@ public final class NativeReviewScreenshotsTest {
     private void assertCardFraming(String key, Node card, List<Node> nodes, boolean reflected) throws Exception {
         Node stage = null;
         for (Node candidate : nodes) {
+            if ("card-presentation-stage".equals(candidate.resourceId) && candidate.bounds.contains(card.bounds)) {
+                stage = candidate;
+                break;
+            }
+        }
+        if (stage == null && !key.equals("library_landscape_card")) {
+            throw new AssertionError("Cannot find the tagged card stage without the app header or controls");
+        }
+        if (stage == null) for (Node candidate : nodes) {
             if (!isLibraryContainer(candidate) || !candidate.bounds.contains(card.bounds)
                     || candidate.bounds.width() <= card.bounds.width() + 2
                     || candidate.bounds.height() < card.bounds.height()) continue;
@@ -814,6 +831,7 @@ public final class NativeReviewScreenshotsTest {
         StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><hierarchy>");
         for (Node node : nodes) xml.append("<node text=\"").append(escape(node.text)).append("\" content-desc=\"")
                 .append(escape(node.description)).append("\" package=\"").append(escape(node.packageName))
+                .append("\" resource-id=\"").append(escape(node.resourceId))
                 .append("\" bounds=\"").append(node.bounds.flattenToString()).append("\" checked=\"")
                 .append(node.checked).append("\" visible=\"").append(node.visible).append("\"/>");
         xml.append("</hierarchy>");
@@ -831,7 +849,8 @@ public final class NativeReviewScreenshotsTest {
         Rect rect = new Rect();
         source.getBoundsInScreen(rect);
         nodes.add(new Node(string(source.getText()), string(source.getContentDescription()),
-                string(source.getPackageName()), rect, source.isEnabled() && source.isVisibleToUser(), source.isChecked()));
+                string(source.getPackageName()), string(source.getViewIdResourceName()), rect,
+                source.isEnabled() && source.isVisibleToUser(), source.isChecked()));
         for (int i = 0; i < source.getChildCount(); i++) {
             AccessibilityNodeInfo child = source.getChild(i);
             if (child != null) collect(child, nodes, depth + 1);
@@ -935,11 +954,13 @@ public final class NativeReviewScreenshotsTest {
         final String text;
         final String description;
         final String packageName;
+        final String resourceId;
         final Rect bounds;
         final boolean visible;
         final boolean checked;
-        Node(String text, String description, String packageName, Rect bounds, boolean visible, boolean checked) {
+        Node(String text, String description, String packageName, String resourceId, Rect bounds, boolean visible, boolean checked) {
             this.text = text; this.description = description; this.packageName = packageName;
+            this.resourceId = resourceId;
             this.bounds = bounds; this.visible = visible; this.checked = checked;
         }
     }

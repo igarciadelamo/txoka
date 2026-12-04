@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  APP_SOURCE_SHA: "e8688f7ec672e18ad717d5862edbfac04a05bb2f"
+  APP_SOURCE_SHA: "c2a11daf57df5773fa96cd60f148e0eb91f01dd5"
 
 concurrency:
   group: personal-library-feedback
@@ -50,7 +50,17 @@ jobs:
           cache-read-only: true
       - name: Build temporary debug and instrumentation APKs for capture
         run: |
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+          for attempt in 1 2 3; do
+            set +e
+            ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process 2>&1 | tee /tmp/capture-build.log
+            result=${PIPESTATUS[0]}
+            set -e
+            if [ "$result" -eq 0 ]; then break; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code (429|503) from server' /tmp/capture-build.log; then
+              exit "$result"
+            fi
+            sleep 15
+          done
           ./gradlew --stop
       - name: Enable runner acceleration
         run: |
