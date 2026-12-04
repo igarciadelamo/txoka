@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,9 +64,11 @@ import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.SocialHandle
 import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
-import es.igarciadelamo.txoka.ui.components.CardLayout
-import es.igarciadelamo.txoka.ui.components.ContactCard
+import es.igarciadelamo.txoka.ui.components.CardMotion
+import es.igarciadelamo.txoka.ui.components.CardPresentationStage
+import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.Eyebrow
+import es.igarciadelamo.txoka.ui.components.REFLECTED_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.SocialIcon
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
 import es.igarciadelamo.txoka.ui.components.contentWidth
@@ -86,6 +91,9 @@ fun ReceivedDetailScreen(
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var viewerOpen by rememberSaveable { mutableStateOf(false) }
+
+    if (viewerOpen) CardViewer(profile = contact.toProfile(), allowQr = false, onDismiss = { viewerOpen = false })
 
     Column(
         modifier = modifier
@@ -97,6 +105,12 @@ fun ReceivedDetailScreen(
             title = contact.name,
             onBack = onBack,
             actions = {
+                IconButton(onClick = { viewerOpen = true }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_expand),
+                        contentDescription = stringResource(R.string.card_viewer_open),
+                    )
+                }
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
@@ -118,6 +132,7 @@ fun ReceivedDetailScreen(
             contact = contact,
             note = note,
             onNoteChange = onNoteChange,
+            cardVisible = !viewerOpen,
             modifier = Modifier
                 .weight(1f)
                 .navigationBarsPadding()
@@ -154,6 +169,7 @@ private fun DetailContent(
     contact: ReceivedContact,
     note: String,
     onNoteChange: (String) -> Unit,
+    cardVisible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -169,7 +185,12 @@ private fun DetailContent(
             .padding(horizontal = Spacing.xl, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        ContactCard(profile = contact.toProfile(), layout = CardLayout.Hero)
+        CardPresentationStage(
+            profile = contact.toProfile(),
+            modifier = Modifier.fillMaxWidth().aspectRatio(REFLECTED_CARD_RATIO),
+            motion = if (cardVisible) null else CardMotion(),
+            paused = !cardVisible,
+        )
 
         Text(
             text = stringResource(R.string.received_meta, received),

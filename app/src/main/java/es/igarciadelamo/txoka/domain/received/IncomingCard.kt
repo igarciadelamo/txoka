@@ -4,6 +4,7 @@ import es.igarciadelamo.txoka.domain.profile.ProfileLimits
 import es.igarciadelamo.txoka.domain.profile.SocialHandle
 import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.domain.protocol.NdefMessage
+import es.igarciadelamo.txoka.domain.protocol.QrVCardCodec
 import es.igarciadelamo.txoka.domain.protocol.VCardParseResult
 import es.igarciadelamo.txoka.domain.protocol.VCardPayload
 import es.igarciadelamo.txoka.domain.protocol.VCardSerializer
@@ -22,6 +23,8 @@ object IncomingCard {
         val parsed = VCardSerializer.decode(vCard) as? VCardParseResult.Success ?: return null
         return sanitize(parsed.payload)
     }
+
+    fun fromQr(text: String): VCardPayload? = QrVCardCodec.decode(text)?.let(::sanitize)
 
     fun sanitize(payload: VCardPayload): VCardPayload? {
         val name = clean(payload.name, ProfileLimits.NAME, " ").replace(WHITESPACE, " ")

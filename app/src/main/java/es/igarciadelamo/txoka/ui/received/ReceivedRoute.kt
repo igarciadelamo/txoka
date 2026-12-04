@@ -28,6 +28,7 @@ fun ReceivedRoute(
     val clearedMessage = stringResource(R.string.library_cleared)
     val deletedMessage = stringResource(R.string.received_deleted)
     val undoLabel = stringResource(R.string.action_undo)
+    val errorMessage = stringResource(R.string.library_operation_failed)
 
     LaunchedEffect(pendingDelete?.id, deletedMessage, undoLabel) {
         if (pendingDelete == null) return@LaunchedEffect
@@ -43,16 +44,26 @@ fun ReceivedRoute(
         onDispose { viewModel.discardDelete() }
     }
 
-    LaunchedEffect(viewModel, clearedMessage, undoLabel) {
+    LaunchedEffect(viewModel, clearedMessage, undoLabel, errorMessage) {
         viewModel.events.collect { event ->
             when (event) {
-                ReceivedListEvent.LibraryCleared -> {
+                ReceivedListEvent.OperationFailed -> snackbarHostState.showSnackbar(errorMessage)
+                ReceivedListEvent.LibraryCleared,
+                ReceivedListEvent.RestoreFailed,
+                ReceivedListEvent.DeleteRestoreFailed,
+                -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = clearedMessage,
+                        message = if (event == ReceivedListEvent.LibraryCleared) clearedMessage else errorMessage,
                         actionLabel = undoLabel,
                         duration = SnackbarDuration.Long,
                     )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undoClear()
+                    if (result == SnackbarResult.ActionPerformed) {
+                        if (event == ReceivedListEvent.DeleteRestoreFailed) {
+                            viewModel.undoDelete()
+                        } else {
+                            viewModel.undoClear()
+                        }
+                    }
                 }
             }
         }
@@ -66,6 +77,15 @@ fun ReceivedRoute(
         onClearLibrary = viewModel::clearLibrary,
         onReceive = onReceive,
         onBack = onBack,
+        onFilterChange = viewModel::onFilterChange,
+        onCategoryFilterChange = viewModel::onCategoryFilterChange,
+        onViewModeChange = viewModel::onViewModeChange,
+        onSaveCategory = viewModel::onSaveCategory,
+        onDeleteCategory = viewModel::onDeleteCategory,
+        onReorderCategories = viewModel::onReorderCategories,
+        onMoveCard = viewModel::onMoveCard,
+        onReorderCards = viewModel::onReorderCards,
+        onFavorite = viewModel::onFavorite,
         modifier = modifier,
     )
 }

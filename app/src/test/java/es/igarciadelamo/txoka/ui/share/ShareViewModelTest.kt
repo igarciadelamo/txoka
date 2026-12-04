@@ -1,5 +1,7 @@
 package es.igarciadelamo.txoka.ui.share
 
+import es.igarciadelamo.txoka.domain.profile.ActivePersonalCard
+import es.igarciadelamo.txoka.domain.profile.PersonalCardSlot
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ShareRole
 import es.igarciadelamo.txoka.domain.profile.ShareSettings
@@ -21,6 +23,34 @@ import org.junit.Test
 class ShareViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `the hub switches slots and an import still targets the card that opened the picker`() = runTest {
+        val leisure = Profile(name = "Luna", email = "luna@example.com")
+        val work = Profile(name = "Luna Studio", email = "studio@example.com")
+        val repository = FakeProfileRepository(leisure)
+        val viewModel = ShareViewModel(
+            repository,
+            FakeShareSettingsRepository(),
+            ShareRoleController(repository, backgroundScope),
+            FakeNfcAvailability(),
+        )
+        viewModel.selectSlot(PersonalCardSlot.WORK)
+        advanceUntilIdle()
+        assertEquals(ActivePersonalCard(PersonalCardSlot.WORK, null), viewModel.state.value.activeCard)
+        assertEquals(ShareRole.Receive, viewModel.state.value.role.role)
+
+        viewModel.selectSlot(PersonalCardSlot.LEISURE)
+        advanceUntilIdle()
+        assertTrue(viewModel.importCard(PersonalCardSlot.WORK, expected = null, imported = work))
+        assertFalse(viewModel.importCard(PersonalCardSlot.WORK, expected = null, imported = leisure))
+        advanceUntilIdle()
+        assertEquals(ActivePersonalCard(PersonalCardSlot.LEISURE, leisure), viewModel.state.value.activeCard)
+        viewModel.selectSlot(PersonalCardSlot.WORK)
+        advanceUntilIdle()
+        assertEquals(ActivePersonalCard(PersonalCardSlot.WORK, work), viewModel.state.value.activeCard)
+        assertEquals(ShareRole.Send, viewModel.state.value.role.role)
+    }
 
     @Test
     fun `reflects the stored settings`() = runTest {

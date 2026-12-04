@@ -1,5 +1,7 @@
 package es.igarciadelamo.txoka.domain.received
 
+import es.igarciadelamo.txoka.domain.profile.CardAppearance
+import es.igarciadelamo.txoka.domain.profile.CardBackground
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.ProfileLimits
 import es.igarciadelamo.txoka.domain.protocol.NdefMessage
@@ -29,6 +31,27 @@ class IncomingCardTest {
         val ndef = NdefMessage.encode(VCardSerializer.encode(payload))
 
         assertEquals(payload, IncomingCard.fromNdef(ndef))
+    }
+
+    @Test
+    fun `QR and NFC clean the same fields and preserve the authored appearance`() {
+        val appearance = CardAppearance(background = CardBackground.NACRE)
+        val card = payload.copy(
+            name = "N".repeat(ProfileLimits.NAME + 1),
+            email = "marta\u200B@example.com",
+            palette = payload.palette.copy(appearance = appearance),
+        )
+        val text = VCardSerializer.encode(card)
+        val expected = card.copy(name = "N".repeat(ProfileLimits.NAME), email = "marta@example.com")
+
+        assertEquals(expected, IncomingCard.fromQr(text))
+        assertEquals(expected, IncomingCard.fromNdef(NdefMessage.encode(text)))
+    }
+
+    @Test
+    fun `a QR with no usable name is rejected before it reaches confirmation`() {
+        val text = VCardSerializer.encode(payload.copy(name = "\u200B"))
+        assertNull(IncomingCard.fromQr(text))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package es.igarciadelamo.txoka.nfc
 
+import es.igarciadelamo.txoka.domain.profile.PersonalCardSlot
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ProfileRepository
 import es.igarciadelamo.txoka.domain.profile.ShareRole
@@ -68,6 +69,27 @@ class ShareRoleControllerTest {
 
         assertEquals(ShareRole.Receive, controller.state.value.role)
         assertFalse(controller.state.value.returning)
+    }
+
+    @Test
+    fun `offers only the active personal card after receiving`() = runTest {
+        val profiles = FakeProfileRepository(CARD)
+        val controller = ShareRoleController(profiles, backgroundScope)
+        profiles.selectSlot(PersonalCardSlot.WORK)
+        controller.select(ShareRole.Receive)
+
+        controller.onCardReceived()
+        runCurrent()
+
+        assertEquals(ShareRole.Receive, controller.state.value.role)
+        assertFalse(controller.state.value.returning)
+
+        profiles.selectSlot(PersonalCardSlot.LEISURE)
+        controller.onCardReceived()
+        runCurrent()
+
+        assertEquals(ShareRole.Send, controller.state.value.role)
+        assertTrue(controller.state.value.returning)
     }
 
     @Test
@@ -194,17 +216,14 @@ class ShareRoleControllerTest {
         ShareRoleController(FakeProfileRepository(profile), backgroundScope)
 
     /** Holds the profile read open so the role can change before the offer decides. */
-    private class GatedProfileRepository(private val stored: Profile) : ProfileRepository {
+    private class GatedProfileRepository(private val stored: Profile) :
+        ProfileRepository by FakeProfileRepository(stored) {
         val gate = CompletableDeferred<Unit>()
 
         override val profile: Flow<Profile?> = flow {
             gate.await()
             emit(stored)
         }
-
-        override suspend fun save(profile: Profile) = Unit
-
-        override suspend fun delete() = Unit
     }
 
     private companion object {

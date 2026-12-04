@@ -1,5 +1,6 @@
 package es.igarciadelamo.txoka.ui.received
 
+import es.igarciadelamo.txoka.domain.library.LibraryOrganizationSnapshot
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,11 +17,16 @@ class DeletedContactStore @Inject constructor() {
     private val _contact = MutableStateFlow<ReceivedContact?>(null)
     val contact: StateFlow<ReceivedContact?> = _contact.asStateFlow()
 
-    fun remember(contact: ReceivedContact) {
+    var organization: LibraryOrganizationSnapshot? = null
+        private set
+
+    fun remember(contact: ReceivedContact, organization: LibraryOrganizationSnapshot? = null) {
+        this.organization = organization
         _contact.value = contact
     }
 
     fun clear() {
+        organization = null
         _contact.value = null
     }
 }

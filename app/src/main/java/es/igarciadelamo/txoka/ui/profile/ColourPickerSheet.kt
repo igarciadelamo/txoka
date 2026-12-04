@@ -44,7 +44,6 @@ import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.HsvColor
 import es.igarciadelamo.txoka.domain.profile.Profile
-import es.igarciadelamo.txoka.ui.components.CardLayout
 import es.igarciadelamo.txoka.ui.components.ContactCard
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
 import es.igarciadelamo.txoka.ui.components.toComposeColor
@@ -118,7 +117,7 @@ fun ColourPickerSheet(profile: Profile, initial: CardPalette, onDismiss: () -> U
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            ContactCard(profile = preview, layout = CardLayout.Preview)
+            ContactCard(profile = preview)
             ColourWheel(
                 hsv = hsv,
                 onHsvChange = { hsv = it },
