@@ -63,7 +63,36 @@ def styles(available):
     ]
 
 
-def generate(database_source, schema_directory, appearance_source, output):
+def appearance_capabilities(source):
+    declaration = re.search(r"\bobject\s+CardAppearanceSupport\s*\{(.*?)\}", source, re.S)
+    if not declaration:
+        raise ValueError("Appearance fixtures require the compiled CardAppearanceSupport declaration")
+    capabilities = {}
+    for name in ("MOSAICS", "EFFECTS"):
+        values = re.findall(rf"\bconst\s+val\s+{name}\s*(?::\s*Boolean\s*)?=\s*(true|false)\b",
+                            declaration[1])
+        if len(values) != 1:
+            raise ValueError(f"Cannot determine the compiled {name} capability")
+        capabilities[name.lower()] = values[0] == "true"
+    return capabilities
+
+
+def fixture_style(style, capabilities):
+    """Remove unavailable layers only from these synthetic preview fixtures."""
+    if style is None:
+        return None
+    encoded = style[2:]
+    raw = bytearray(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+    if not capabilities["mosaics"]:
+        if (raw[0] >> 4) & 7 == 7:
+            del raw[3]
+        raw[0] &= ~0x70
+    if not capabilities["effects"]:
+        raw[2] &= ~0x1C
+    return "1:" + base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def generate(database_source, schema_directory, appearance_source, output, capabilities_source=None):
     version = compiled_version(database_source.read_text())
     if version not in (2, 3):
         raise ValueError(f"Preview samples do not support Room version {version}")
@@ -80,7 +109,15 @@ def generate(database_source, schema_directory, appearance_source, output):
     identity = schema["identityHash"]
     if not re.fullmatch(r"[a-f0-9]{32}", identity):
         raise ValueError("Invalid Room identity hash")
-    appearances = styles(background_ids(appearance_source.read_text())) if version == 3 else [None] * 8
+    capabilities = None
+    if version == 3:
+        if capabilities_source is None:
+            raise ValueError("Appearance fixtures require the compiled capabilities source")
+        capabilities = appearance_capabilities(capabilities_source.read_text())
+        appearances = [fixture_style(style, capabilities)
+                       for style in styles(background_ids(appearance_source.read_text()))]
+    else:
+        appearances = [None] * 8
     output.mkdir(parents=True, exist_ok=True)
     database = output / "txoka.db"
     database.unlink(missing_ok=True)
@@ -109,7 +146,7 @@ def generate(database_source, schema_directory, appearance_source, output):
             raise ValueError("Generated fixture differs from the Room identity hash")
     (output / "manifest.json").write_text(json.dumps({
         "databaseVersion": version, "identityHash": identity, "receivedContacts": len(CONTACTS),
-        "ownProfile": False, "appearances": appearances,
+        "ownProfile": False, "appearances": appearances, "appearanceCapabilities": capabilities,
     }, indent=2) + "\n")
 
 
@@ -118,9 +155,11 @@ def main():
     parser.add_argument("--database-source", type=Path, required=True)
     parser.add_argument("--schema-directory", type=Path, required=True)
     parser.add_argument("--appearance-source", type=Path, required=True)
+    parser.add_argument("--capabilities-source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    generate(args.database_source, args.schema_directory, args.appearance_source, args.output)
+    generate(args.database_source, args.schema_directory, args.appearance_source, args.output,
+             args.capabilities_source)
 
 
 if __name__ == "__main__":

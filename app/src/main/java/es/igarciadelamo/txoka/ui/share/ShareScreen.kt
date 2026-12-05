@@ -5,14 +5,23 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -31,6 +40,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +51,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -50,14 +64,14 @@ import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.ShareRole
 import es.igarciadelamo.txoka.nfc.NfcStatus
 import es.igarciadelamo.txoka.nfc.ShareRoleState
-import es.igarciadelamo.txoka.ui.components.CardLayout
-import es.igarciadelamo.txoka.ui.components.ContactCard
+import es.igarciadelamo.txoka.ui.components.CardMotion
+import es.igarciadelamo.txoka.ui.components.CardPresentationStage
+import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.NfcWaves
+import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
-import es.igarciadelamo.txoka.ui.components.cardContentColor
-import es.igarciadelamo.txoka.ui.components.cardOverlayTint
 import es.igarciadelamo.txoka.ui.components.contentWidth
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.Spacing
@@ -105,89 +119,100 @@ fun ShareScreen(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.xl),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                modifier = Modifier
-                    .contentWidth()
-                    .verticalScroll(rememberScrollState()),
+        if (profile == null) {
+            Box(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.xl),
+                contentAlignment = Alignment.Center,
             ) {
-                if (profile == null) {
+                Column(Modifier.contentWidth().verticalScroll(rememberScrollState())) {
                     EmptyHub(
                         nfc = nfc,
                         onCreateCard = onCreateCard,
                         onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
                     )
-                } else {
-                    HubContent(
-                        profile = profile,
-                        role = role,
-                        requireUnlock = requireUnlock,
-                        cardTooLarge = cardTooLarge,
-                        nfc = nfc,
-                        onEditProfile = onEditProfile,
-                        onRoleSelected = onRoleSelected,
-                        onCancelReturn = onCancelReturn,
-                        onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
-                    )
                 }
             }
+            PrivacyFooter()
+        } else {
+            HubContent(profile, onEditProfile) {
+                SharingModule(
+                    role = role,
+                    requireUnlock = requireUnlock,
+                    cardTooLarge = cardTooLarge,
+                    nfc = nfc,
+                    onRoleSelected = onRoleSelected,
+                    onCancelReturn = onCancelReturn,
+                    onOpenNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
+                )
+            }
         }
-
-        PrivacyFooter()
     }
 }
 
 @Composable
-private fun HubContent(
-    profile: Profile,
-    role: ShareRoleState,
-    requireUnlock: Boolean,
-    cardTooLarge: Boolean,
-    nfc: NfcStatus,
-    onEditProfile: () -> Unit,
-    onRoleSelected: (ShareRole) -> Unit,
-    onCancelReturn: () -> Unit,
-    onOpenNfcSettings: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        Column {
-            Eyebrow(text = stringResource(R.string.hub_your_card))
-            Box(modifier = Modifier.padding(top = Spacing.sm)) {
-                ContactCard(
-                    profile = profile,
-                    layout = CardLayout.Hero,
-                )
-                IconButton(
-                    onClick = onEditProfile,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(Spacing.lg)
-                        .clip(CircleShape)
-                        .background(profile.cardOverlayTint().copy(alpha = 0.18f)),
+private fun HubContent(profile: Profile, onEditProfile: () -> Unit, sharing: @Composable () -> Unit) {
+    var viewerOpen by rememberSaveable { mutableStateOf(false) }
+    if (viewerOpen) CardViewer(profile = profile, onDismiss = { viewerOpen = false })
+    val card: @Composable (Modifier) -> Unit = { modifier ->
+        CardPresentationStage(
+            profile = profile,
+            modifier = modifier,
+            motion = if (viewerOpen) CardMotion() else null,
+        )
+    }
+    val actions: @Composable () -> Unit = { HubCardActions(onEditProfile) { viewerOpen = true } }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        ),
+    ) {
+        if (maxWidth > maxHeight) {
+            val rail = minOf(maxWidth * .33f, 300.dp)
+            Row(Modifier.fillMaxSize()) {
+                card(Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.width(rail).fillMaxHeight().verticalScroll(rememberScrollState()).padding(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = stringResource(R.string.action_edit_card),
-                        tint = profile.cardContentColor(),
-                    )
+                    actions()
+                    sharing()
+                    PrivacyFooter()
                 }
             }
+        } else {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.xl),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(Modifier.contentWidth().verticalScroll(rememberScrollState())) {
+                        actions()
+                        card(Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO))
+                        Box(Modifier.padding(top = Spacing.lg)) { sharing() }
+                    }
+                }
+                PrivacyFooter()
+            }
         }
-        SharingModule(
-            role = role,
-            requireUnlock = requireUnlock,
-            cardTooLarge = cardTooLarge,
-            nfc = nfc,
-            onRoleSelected = onRoleSelected,
-            onCancelReturn = onCancelReturn,
-            onOpenNfcSettings = onOpenNfcSettings,
-        )
+    }
+}
+
+@Composable
+private fun HubCardActions(onEdit: () -> Unit, onExpand: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Eyebrow(text = stringResource(R.string.hub_your_card), modifier = Modifier.weight(1f))
+        IconButton(onClick = onEdit) {
+            Icon(
+                imageVector = Icons.Filled.Edit,
+                contentDescription = stringResource(R.string.action_edit_card),
+            )
+        }
+        IconButton(onClick = onExpand) {
+            Icon(
+                painter = painterResource(R.drawable.ic_expand),
+                contentDescription = stringResource(R.string.card_viewer_open),
+            )
+        }
     }
 }
 

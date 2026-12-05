@@ -9,7 +9,7 @@ permalink: /privacy/
 Applies to Txoka for Android, distributed on Google Play. This page is the policy URL declared in
 Play Console and must stay publicly reachable without a login.
 
-Last updated: 11 November 2026
+Last updated: 5 December 2026
 
 ## English
 
@@ -18,8 +18,8 @@ local-first: there is no account and no server.
 
 ### What the app stores on your phone
 
-- The card you create: name, phone, email, LinkedIn handle, Instagram handle and the two colours of
-  the card.
+- The card you create: name, phone, email, LinkedIn handle, Instagram handle, card colours and
+  appearance choices such as the background and lettering.
 - Your sharing preferences, such as requiring the device to be unlocked before sharing.
 - The cards you receive: the same fields as above, plus the date you received them and any note you
   add.
@@ -35,7 +35,9 @@ local-first: there is no account and no server.
 ### NFC
 
 Cards travel directly from one phone to another over NFC. Nothing passes through a server, and the
-other phone stores the card only if its owner accepts it.
+other phone stores the card only if its owner accepts it. The card includes its contact fields,
+colours and appearance identifiers. Material images and motion-sensor readings stay on the device
+and are not shared.
 
 ### Android backup
 
@@ -71,8 +73,8 @@ recibes. Es local-first: no hay cuenta ni servidor.
 
 ### Qué guarda la app en tu teléfono
 
-- La tarjeta que creas: nombre, teléfono, email, usuario de LinkedIn, usuario de Instagram y los dos
-  colores de la tarjeta.
+- La tarjeta que creas: nombre, teléfono, email, usuario de LinkedIn, usuario de Instagram, colores
+  de la tarjeta y opciones de apariencia como el fondo y las letras.
 - Tus preferencias de compartición, como exigir que el dispositivo esté desbloqueado para compartir.
 - Las tarjetas que recibes: los mismos campos, más la fecha de recepción y la nota que añadas.
 
@@ -87,7 +89,9 @@ recibes. Es local-first: no hay cuenta ni servidor.
 ### NFC
 
 Las tarjetas viajan directamente de un teléfono a otro por NFC. Nada pasa por un servidor, y el otro
-teléfono solo guarda la tarjeta si su dueño la acepta.
+teléfono solo guarda la tarjeta si su dueño la acepta. La tarjeta incluye sus datos de contacto,
+colores e identificadores de apariencia. Las imágenes de los materiales y las lecturas de los
+sensores de movimiento se quedan en el dispositivo y no se comparten.
 
 ### Copia de seguridad de Android
 

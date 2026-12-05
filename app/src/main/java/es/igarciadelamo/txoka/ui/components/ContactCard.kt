@@ -4,13 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.igarciadelamo.txoka.R
+import es.igarciadelamo.txoka.domain.profile.CardAppearanceSupport
 import es.igarciadelamo.txoka.domain.profile.CardContrast
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.Profile
@@ -56,14 +56,6 @@ import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
 
-enum class CardLayout {
-    /** Hub and detail: avatar on top, name and contact rows anchored to the bottom. */
-    Hero,
-
-    /** Editor preview and incoming sheet: avatar and name on one row, details underneath. */
-    Preview,
-}
-
 private val CardShape = RoundedCornerShape(Corners.card)
 private val CardCorner = Corners.card
 private val CardBorderWidth = 2.dp
@@ -72,9 +64,10 @@ private val CardBorderDash = 8.dp
 /**
  * Content colour that reads on top of the card gradient, mirrored by the hub overlay actions.
  */
-fun Profile.cardContentColor(): Color = card.cardContentColor()
+fun Profile.cardContentColor(): Color =
+    card.appearance?.name?.effectiveColor?.toComposeColor() ?: card.cardContentColor()
 
-/** Same rule for anything drawn over a palette, such as the initials of a received card. */
+/** Initials in the received list and incoming sheet sit on a plain palette gradient. */
 fun CardPalette.cardContentColor(): Color = CardContrast.contentColor(this).toComposeColor()
 
 /** Translucent decoration that never lowers the contrast of [cardContentColor]. */
@@ -89,8 +82,36 @@ fun ContactCard(
     profile: Profile,
     modifier: Modifier = Modifier,
     placeholder: Boolean = false,
-    layout: CardLayout = CardLayout.Hero,
+    motion: CardMotion? = null,
+    paused: Boolean = false,
 ) {
+    val appearance = profile.card.appearance
+    val supported = appearance == null || CardAppearanceSupport.canRender(appearance)
+    val display = if (supported) profile else profile.copy(card = profile.card.copy(appearance = null))
+    CardFaceFrame(modifier) {
+        Box(Modifier.fillMaxSize()) {
+            if (appearance != null && supported && !placeholder) {
+                AppearanceContactCard(profile, if (paused) CardMotion() else motion)
+            } else {
+                LegacyContactCard(display, placeholder)
+            }
+            if (!supported && !placeholder) {
+                Text(
+                    stringResource(R.string.card_appearance_unavailable),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 88.dp, bottom = 12.dp)
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(6.dp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegacyContactCard(profile: Profile, placeholder: Boolean) {
     val contentColor = if (placeholder) {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = GHOST_CONTENT_ALPHA)
     } else {
@@ -98,93 +119,58 @@ fun ContactCard(
     }
     val overlayTint = if (placeholder) Color.White else profile.cardOverlayTint()
     val accent = profile.card.accent.toComposeColor()
-    val details = profile.details()
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                // The ratio is a minimum: a long name or a long email grows the card instead of
-                // being clipped by a fixed height. Sparse cards hug their content so a single
-                // detail never leaves a dead gap at the bottom.
-                .heightIn(min = layout.minHeight(width = maxWidth, rows = details.rowCount))
-                .then(
-                    if (placeholder) {
-                        Modifier
-                    } else {
-                        Modifier.shadow(
-                            elevation = 22.dp,
-                            shape = CardShape,
-                            ambientColor = accent,
-                            spotColor = accent,
-                        )
-                    },
-                )
-                .clip(CardShape)
-                .then(
-                    if (placeholder) {
-                        Modifier
-                            .background(MaterialTheme.colorScheme.surfaceVariant, CardShape)
-                            .dashedOutline(MaterialTheme.colorScheme.outline)
-                    } else {
-                        Modifier
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        accent,
-                                        profile.card.accent2.toComposeColor(),
-                                    ),
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (placeholder) {
+                    Modifier
+                } else {
+                    Modifier.shadow(
+                        elevation = 22.dp,
+                        shape = CardShape,
+                        ambientColor = accent,
+                        spotColor = accent,
+                    )
+                },
+            )
+            .clip(CardShape)
+            .then(
+                if (placeholder) {
+                    Modifier
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CardShape)
+                        .dashedOutline(MaterialTheme.colorScheme.outline)
+                } else {
+                    Modifier
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    accent,
+                                    profile.card.accent2.toComposeColor(),
                                 ),
-                            )
-                            .highlight(overlayTint)
-                    },
-                )
-                // TalkBack reads the card as one unit instead of five loose labels.
-                .semantics(mergeDescendants = true) {},
-        ) {
-            when (layout) {
-                CardLayout.Hero -> HeroContent(
-                    profile = profile,
-                    contentColor = contentColor,
-                    overlayTint = overlayTint,
-                )
-                CardLayout.Preview -> PreviewContent(
-                    profile = profile,
-                    contentColor = contentColor,
-                    overlayTint = overlayTint,
-                )
-            }
-            if (!placeholder) {
-                Text(
-                    text = TXOKA_MARK,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 20.dp, bottom = 16.dp)
-                        .clearAndSetSemantics {},
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                    color = contentColor.copy(alpha = BRANDMARK_ALPHA),
-                )
-            }
+                            ),
+                        )
+                        .highlight(overlayTint)
+                },
+            )
+            // TalkBack reads the card as one unit instead of five loose labels.
+            .semantics(mergeDescendants = true) {},
+    ) {
+        LegacyCardContent(profile, contentColor, overlayTint)
+        if (!placeholder) {
+            Text(
+                text = TXOKA_MARK,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 16.dp)
+                    .clearAndSetSemantics {},
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                color = contentColor.copy(alpha = BRANDMARK_ALPHA),
+            )
         }
     }
 }
-
-/** Width-to-height ratio of each layout, used as the minimum height of a full card. */
-private val CardLayout.aspectRatio: Float
-    get() = when (this) {
-        CardLayout.Hero -> HERO_ASPECT_RATIO
-        CardLayout.Preview -> PREVIEW_ASPECT_RATIO
-    }
-
-/** Height a card with fewer than [DENSE_ROW_COUNT] detail rows falls back to. */
-private val CardLayout.sparseMinHeight: Dp
-    get() = when (this) {
-        CardLayout.Hero -> SparseHeroMinHeight
-        CardLayout.Preview -> SparsePreviewMinHeight
-    }
-
-private fun CardLayout.minHeight(width: Dp, rows: Int): Dp =
-    if (rows >= DENSE_ROW_COUNT) width / aspectRatio else sparseMinHeight
 
 /** Details a card can show, in paint order. */
 private data class CardDetails(val phone: String?, val email: String?, val socials: List<SocialDetail>) {
@@ -192,14 +178,6 @@ private data class CardDetails(val phone: String?, val email: String?, val socia
 
     /** Without a phone or an email the handles are the only contact, so they lead the card. */
     val promotesSocials: Boolean get() = phone == null && email == null && socials.isNotEmpty()
-
-    /** Detail rows on screen, which decide how tall the card has to be. */
-    val rowCount: Int
-        get() = listOfNotNull(phone, email).size + when {
-            socials.isEmpty() -> 0
-            promotesSocials -> socials.size
-            else -> 1
-        }
 }
 
 private data class SocialDetail(val network: SocialNetwork, val handle: String)
@@ -214,34 +192,7 @@ private fun Profile.details(): CardDetails = CardDetails(
 )
 
 @Composable
-private fun HeroContent(profile: Profile, contentColor: Color, overlayTint: Color) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 20.dp),
-    ) {
-        Avatar(profile = profile, size = 52.dp, contentColor = contentColor, overlayTint = overlayTint)
-        Text(
-            text = profile.displayName(),
-            modifier = Modifier
-                .padding(top = 10.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 27.sp,
-                lineHeight = 32.sp,
-                letterSpacing = (-0.8).sp,
-                fontWeight = FontWeight.Bold,
-            ),
-            color = contentColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        ContactRows(profile = profile, contentColor = contentColor, overlayTint = overlayTint)
-    }
-}
-
-@Composable
-private fun PreviewContent(profile: Profile, contentColor: Color, overlayTint: Color) {
+private fun LegacyCardContent(profile: Profile, contentColor: Color, overlayTint: Color) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -255,12 +206,12 @@ private fun PreviewContent(profile: Profile, contentColor: Color, overlayTint: C
                     .padding(start = 14.dp)
                     .semantics { heading() },
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 22.sp,
-                    lineHeight = 26.sp,
+                    fontSize = 27.sp,
+                    lineHeight = 32.sp,
                     fontWeight = FontWeight.Bold,
                 ),
                 color = contentColor,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -454,13 +405,6 @@ private fun Modifier.dashedOutline(color: Color): Modifier {
 
 internal fun RgbColor.toComposeColor(): Color = Color(argb)
 
-private const val HERO_ASPECT_RATIO = 1.58f
-private const val PREVIEW_ASPECT_RATIO = 1.95f
-
-/** Rows a card needs before it keeps the layout ratio instead of hugging its content. */
-private const val DENSE_ROW_COUNT = 2
-private val SparseHeroMinHeight = 176.dp
-private val SparsePreviewMinHeight = 152.dp
 private val PillIconSize = 16.dp
 private val ProminentIconSize = 20.dp
 private val BrandmarkReserve = 16.dp
@@ -481,6 +425,7 @@ private fun ContactCardMatrixPreview() {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            ContactCard(profile = Profile(name = ""), placeholder = true)
             // Every detail combination the card has to survive, from full to name only.
             ContactCard(profile = fullProfile())
             ContactCard(
@@ -496,32 +441,6 @@ private fun ContactCardMatrixPreview() {
             ContactCard(profile = Profile(name = "Isidro García", phone = "+34 600 123 456"))
             ContactCard(profile = Profile(name = "Isidro García", phone = "+34 600 123 456", instagram = "isidro.png"))
             ContactCard(profile = Profile(name = "Legacy contact", card = CardPalette.Presets[5]))
-        }
-    }
-}
-
-@Preview(showBackground = true, heightDp = 1100)
-@Composable
-private fun ContactCardPreviewMatrixPreview() {
-    TxokaTheme {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            ContactCard(profile = fullProfile(), layout = CardLayout.Preview)
-            ContactCard(
-                profile = Profile(name = "Marta Ruiz", instagram = "marta.ruiz", card = CardPalette.Presets[2]),
-                layout = CardLayout.Preview,
-            )
-            ContactCard(
-                profile = Profile(name = "Marta Ruiz", linkedin = "marta-ruiz", instagram = "marta.ruiz"),
-                layout = CardLayout.Preview,
-            )
-            ContactCard(
-                profile = Profile(name = "Isidro García", phone = "+34 600 123 456"),
-                layout = CardLayout.Preview,
-            )
-            ContactCard(profile = Profile(name = ""), placeholder = true, layout = CardLayout.Preview)
         }
     }
 }

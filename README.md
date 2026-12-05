@@ -13,22 +13,18 @@
   <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white">
 </p>
 
-<p align="center">
-  <img src="store/screenshots/readme/01-hub.jpg" width="180" alt="The hub: your card and the Send / Receive control">
-  <img src="store/screenshots/readme/02-incoming.jpg" width="180" alt="A card that arrived, waiting to be saved">
-  <img src="store/screenshots/readme/03-library.jpg" width="180" alt="The library of received cards">
-  <img src="store/screenshots/readme/04-editor.jpg" width="180" alt="The card editor">
-</p>
-
 Share a contact card by holding two phones together. The other phone sees the card, decides whether
 to keep it, and can send theirs back on a second tap. Everything stays on the two phones: there is
 no backend, no account and no `INTERNET` permission.
 
 ## What it does
 
-- **Your card.** Name, phone, email, LinkedIn and Instagram, with a two-colour gradient picked from
-  seven presets or any colour on a wheel. The text colour adapts so the card stays readable on every
-  palette.
+- **Your card.** Name, phone, email, LinkedIn and Instagram. Choose a gradient, hologram,
+  stained glass, nacre, brushed metal or flat background, with editable colours and optional four
+  corners. Set the name and contact lettering independently: six finishes, four sizes and custom
+  colours. Legacy cards retain their automatic text contrast.
+- **Preview.** See background and lettering edits live, enlarge the card, and use motion sensors
+  or manual tilt controls. The card keeps its physical proportions in portrait and landscape.
 - **Share.** The phone emulates an NFC Forum Type 4 Tag carrying a vCard 3.0 record. **Send**
   advertises the card, **Receive** listens.
 - **Receive.** Nothing is stored until you accept it. Cards that arrive while the sheet is open wait
@@ -38,6 +34,15 @@ no backend, no account and no `INTERNET` permission.
   *Add to contacts* without asking for `WRITE_CONTACTS`.
 - **Nothing leaves the phone.** No ads, no analytics, no crash reporting. Links to a profile open in
   the browser: the app never fetches them.
+
+This branch adds backgrounds and lettering. Mosaic and elemental-effect identifiers are recognised
+and preserved for compatibility, but those layers cannot yet be created or rendered. A card using
+them shows its legacy colours with an explicit notice. Private library categories and Cover Flow,
+QR sharing, and separate Work/Leisure cards are later features. The app currently has one personal
+card and the searchable received-card list.
+
+Updated screenshots for this editor have not been captured. The existing store overview images
+predate these changes and are not presented here as the current interface.
 
 ## Requirements
 
@@ -57,6 +62,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 Release signing, coverage, instrumented tests and the NFC device plan are in
 [`TESTING.md`](TESTING.md). How the app is put together, what travels over the tag and why it looks
 the way it does are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+The immutable appearance bytes and compatibility rules are in [`CARD_APPEARANCE.md`](CARD_APPEARANCE.md).
 
 ## Known limitations
 
@@ -71,6 +77,10 @@ the way it does are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
   SIM region, then the network, then the device locale and finally Spain.
 - No sync and no export: notes are plain text, one per contact.
 - Sharing as a vCard file or a QR code is not implemented; the card travels over NFC only.
+- Save is blocked when the complete NDEF message, including appearance and the Android Application
+  Record, exceeds 768 bytes. Fields and style are never silently truncated to make them fit.
+- Custom lettering colours need a legibility check against the selected background; they do not
+  inherit the legacy palette's automatic contrast guarantee.
 
 ## How it was built
 

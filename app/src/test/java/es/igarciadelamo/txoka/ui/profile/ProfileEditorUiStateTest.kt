@@ -1,6 +1,7 @@
 package es.igarciadelamo.txoka.ui.profile
 
 import es.igarciadelamo.txoka.domain.profile.CardPalette
+import es.igarciadelamo.txoka.domain.protocol.NdefMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -60,6 +61,8 @@ class ProfileEditorUiStateTest {
         )
 
         assertTrue(oversized.hasContact)
+        assertFalse(oversized.ndefFits)
+        assertTrue(oversized.ndefByteSize > NdefMessage.MAX_MESSAGE_BYTES)
         assertTrue(oversized.cardTooLarge)
         assertFalse(oversized.canSave)
         assertFalse(ProfileEditorUiState(name = "Ana", email = "ana@example.com").cardTooLarge)
