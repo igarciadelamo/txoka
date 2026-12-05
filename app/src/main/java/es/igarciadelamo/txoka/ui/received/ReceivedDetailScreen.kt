@@ -61,7 +61,6 @@ import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.SocialHandle
 import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
-import es.igarciadelamo.txoka.ui.components.CardLayout
 import es.igarciadelamo.txoka.ui.components.ContactCard
 import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.SocialIcon
@@ -169,7 +168,7 @@ private fun DetailContent(
             .padding(horizontal = Spacing.xl, vertical = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        ContactCard(profile = contact.toProfile(), layout = CardLayout.Hero)
+        ContactCard(profile = contact.toProfile())
 
         Text(
             text = stringResource(R.string.received_meta, received),

@@ -5,6 +5,28 @@ All notable changes to Txoka are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The version here matches `versionName` in
 `app/build.gradle.kts`; `versionCode` follows the Play upload order.
 
+## [Unreleased]
+
+### Added
+
+- Six card backgrounds: gradient, hologram, stained glass, nacre, brushed metal and flat, with
+  editable palettes and optional four corners for non-flat backgrounds.
+- Independent name/contact lettering with six finishes, four sizes and custom colours, a live
+  editor preview, motion and manual tilt controls, and an expanded viewer.
+- Strict V1 `X-TXOKA-STYLE` encoding with immutable identifiers and legacy diagonal-colour
+  fallback. Recognised future mosaic/effect layers are preserved and show an availability
+  notice; their creation and rendering arrive in later changes.
+- Room 3 appearance storage and an explicit 2→3 migration preserving received cards and notes.
+- Preview fixtures that select only the rendering capabilities compiled into this stage.
+
+### Changed
+
+- The complete styled NDEF message is checked against the existing 768-byte cap before Save.
+  Over-budget cards remain unsaved; no contact or appearance data is silently removed.
+
+The app still has one personal card, the searchable received list and NFC-only sharing.
+Library organisation, mosaics, QR, effects and Work/Leisure cards are separate follow-up changes.
+
 ## [1.1.0] - 2026-11-30
 
 `versionCode` 2. The Room schema stays at version 2, so updating keeps the card, the library and the

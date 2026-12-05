@@ -2,6 +2,23 @@
 
 The commands, the signing setup and the manual checks the emulator cannot cover.
 
+This branch contains the background/text stage only. Results from the combined-feature reference
+branch, including library, QR and effect screenshots or test counts, do not validate this revision.
+Record the tested commit, commands, device and outcome before claiming a check passed.
+
+## Stage 1 working-tree verification — 5 December 2026
+
+Before the stage 1 commit, `compileDebugKotlin`, `compileDebugAndroidTestKotlin`,
+`testDebugUnitTest`, `koverVerifyDebug`, Detekt and ktlint completed successfully. The debug XML
+reports contain **310 tests in 46 suites**, with zero failures, errors or skips. The Python CI
+script suite passed **56 tests**. The preview/lint invocation also completed successfully; preview
+XML reports contain **319 tests in 47 suites**, with zero failures, errors or skips. Debug and
+release lint each report **zero errors and six warnings**.
+
+The instrumented sources were compiled, not run. No APK was assembled for this verification.
+Device rendering, sensor and physical NFC checks remain separate. These counts describe the
+background/text working tree based on `c045c40`; later stages require their own results.
+
 ## Build and checks
 
 ```sh
@@ -75,11 +92,30 @@ adapters are covered by manual checks instead. The HTML report is written to
 ./gradlew :app:koverVerifyDebug :app:koverHtmlReportDebug
 ```
 
+The appearance codec recognises the complete V1 contract. Its future-layer golden cases must keep
+passing even though `CardAppearanceSupport` disables mosaic and effect rendering. Stage-specific
+coverage should verify supported background/text rendering choices, unavailable-style preservation,
+DataStore round trips, Room appearance storage, atomic invalid-STYLE fallback and the exact
+768/769-byte NDEF boundary. Save must stay blocked above the cap.
+
+Preview-only sample generation selects the compiled Room version and reads background identifiers
+and `CardAppearanceSupport`. Room 3 alone does not imply mosaics or effects are renderable. Missing
+or invalid capability declarations fail generation. Tests cover legacy Room 2, the complete future
+goldens and every staged capability combination:
+
+```sh
+python3 -m unittest discover -s scripts/ci/tests
+```
+
+Only fictional fixture bytes are adapted. Real stored and received styles must retain recognised
+unavailable fields; rendering them with a notice must not change their encoded value.
+
 ## Instrumented tests
 
 `ReceivedContactDaoTest` covers ordering, match lookup and note/delete queries against an
-in-memory Room database. `TxokaMigrationTest` writes a version 1 database by hand, opens it with
-version 2 and checks that the stored cards survive the migration. Run them with the emulator or
+in-memory Room database. `TxokaMigrationTest` exercises the upgrade chain to Room 3, including the
+nullable appearance column, and checks that stored cards and notes survive. Material rendering
+cases exercise local assets and Canvas composition. Run them with the emulator or
 device attached:
 
 ```sh
@@ -101,10 +137,46 @@ adb shell am instrument -w \
 Sharing and receiving need two physical phones. [`NFC_DEVICE_TEST_PLAN.md`](NFC_DEVICE_TEST_PLAN.md)
 is the checklist for them, with setup, the 30 cases and the results table to fill in.
 
+## Background and lettering checks
+
+Use fictional contacts and record the commit, device, Android version, theme, font scale and system
+animation setting. The [V1 contract](CARD_APPEARANCE.md) defines exact bytes separately from the UI.
+
+- Create and edit all six backgrounds. Exercise two-colour and four-corner palettes, and verify
+  flat has one fill and no four-corner state. Reopen saved cards and compare their colours.
+- Check stained-glass joints, nacre highlights and brushed-metal direction against the approved
+  material sources. At the canonical coral/cyan neutral pose, compare the base raster against its
+  local RGB asset. Check palette remapping and each tilt axis separately; textures must stay
+  anchored. Review composed lettering and scaled displays separately from base-raster identity.
+- Independently change name/contact finishes, all four sizes and custom/default colours. Include
+  long Unicode names, social-only contacts and all four contact details. Compare the editor,
+  incoming confirmation, received detail and expanded viewer at the same physical proportions.
+- Test colour presets, repeated wheel sessions, Select and Cancel, including black/grayscale hue
+  retention. Back should discard a draft; reopening should show the saved card.
+- Test sensor enable/disable, calibration and manual tilt. Rotate the editor and expanded
+  viewer, background/resume the app, and verify controls do not overlap the face. Check actual
+  sensitivity on physical phones; an emulator cannot establish it.
+- Receive a valid style containing a recognised mosaic or effect. Confirm the availability notice
+  and legacy-colour fallback. Save, reopen, update, and edit supported fields without losing the
+  original unavailable layer's encoded values. No creation controls for those layers should appear.
+- Upgrade an existing Room 2 library, including cards with notes, then receive styled cards and
+  test sender updates and single-card delete/Undo. Keep IDs, dates, notes and appearance intact.
+  Whole-library transactional clear/Undo is verified with the later library feature.
+- Exchange new-to-new, old-to-new and new-to-old cards on two physical phones. Verify legacy
+  diagonal fallback, Unicode fields, queueing and the unchanged unlock/return-offer rules.
+  Save must reject an over-budget styled draft without truncation; HCE must never publish it.
+- Check light/dark themes, 200% font scale, TalkBack descriptions and order, 48 dp targets and
+  disabled system animations. Custom text colours require manual contrast review.
+
+The app remains a single personal profile with the searchable received list and NFC-only sharing.
+Library organisation, mosaics, QR, effects and Work/Leisure flows belong to later stages.
+
 ## Store kit
 
 `store/` holds what Play Console asks for: the 512 px icon, the feature graphic, the phone
 screenshots per language and [`store/play-listing.md`](store/play-listing.md), with the listing
 copy, the release notes and the App content answers. `store/screenshots/readme/` keeps the
-downsized copies the README embeds, so the project page does not load the full-size ones. `docs/`
-is published by GitHub Pages and is for the privacy policy only.
+downsized historical overview images. They predate the background/text editor and are not embedded
+as current screenshots. Fresh captures should bind evidence to this stage's source revision.
+`store/material-sources/` retains approved source artwork and provenance. `docs/` is published by
+GitHub Pages and is for the privacy policy only.

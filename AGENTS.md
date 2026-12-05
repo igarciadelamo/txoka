@@ -12,21 +12,28 @@ cards received. It is local-first: no backend, no account and no `INTERNET` perm
 - Hilt for DI, coroutines/Flow, Room for received contacts, DataStore for profile/settings,
   libphonenumber for phone handling, Manrope as the bundled font.
 - Packages: `ui/`, `domain/`, `data/`, `nfc/`, `di/`.
-- Version 1.1 (`versionCode = 2`). Room database version 2; the schema is exported to
+- Version 1.1 (`versionCode = 2`), with unreleased background/text work. Room database version 3;
+  the schema is exported to
   `app/schemas/` and committed, and every version bump must ship a real `Migration` (release builds
   have no destructive fallback).
 
-## Current status (November 2026)
+## Current stage (December 2026)
 
-`main` is green. Milestones 0–6 and the polish phase are merged.
+This branch is the first feature in a six-part stack, based on the 1.1 release. Its scope is card
+backgrounds and lettering ([#90](https://github.com/igarciadelamo/txoka/issues/90)).
 
-- Unified app bar, hub/card actions, accessibility pass, string audit and licensing are done.
-- JVM unit tests + instrumented tests (DAO + migration), all green on the emulator. The old
-  `NoSuchMethodError runBlockingK` was a version split: `kotlinx-coroutines-test` came in at
-  1.11.0 while the app runtime resolved `kotlinx-coroutines-core` 1.9.0 (Room's BOM), and AGP's
-  consistent resolution pushed the app version into the test APK. `kotlinx-coroutines-core` is
-  now declared explicitly at the catalog version.
-- Remaining backlog: optional vCard/QR sharing fallback and SAF export/import.
+- Six backgrounds, independent name/contact finishes and sizes, custom colours, two/four-corner
+  palettes, motion/manual controls and the expanded viewer are included.
+- `CardAppearance`, `CardMosaic`, `CardEffect` and the strict V1 codec recognise the complete
+  immutable contract. `CardAppearanceSupport.MOSAICS` and `.EFFECTS` are both `false`. A recognised
+  unavailable layer gets a legacy-colour rendering and an explicit notice; never strip it from
+  the stored or shared model to make rendering easier.
+- There is one personal profile, the existing searchable received list and NFC-only sharing.
+  Save remains blocked above the complete 768-byte NDEF cap. No QR dependencies, camera permission,
+  mosaic assets, effect renderer, private library organisation or personal-card slots belong here.
+- Room 3 adds nullable appearance storage with an explicit 2→3 migration. Keep the 1→2 migration.
+- Build and device results must be recorded for the revision actually tested. Historical combined
+  feature screenshots and test counts are not evidence for this staged branch.
 
 ## Non-negotiable rules
 
@@ -64,26 +71,33 @@ Run `assembleDebug + testDebugUnitTest + detekt + ktlintCheck` before every comm
 
 ## Architecture
 
-Context lives in three documents: `README.md` is the summary, `ARCHITECTURE.md` the design, the
-protocol and the accessibility rules, and `TESTING.md` the build, signing and test commands.
+`README.md` is the feature summary, `ARCHITECTURE.md` the design and accessibility rules,
+`CARD_APPEARANCE.md` the immutable STYLE contract and staged rendering boundary, and `TESTING.md`
+the build, signing and test commands.
 
 - `ui/share/ShareScreen.kt` + ViewModel — hub: app bar actions, hero card with edit overlay, NFC
   module, privacy footer.
-- `ui/profile/ProfileEditorScreen.kt` + ViewModel — create/edit the card: name, phone with country
-  picker, email, colour grid + wheel sheet, delete in the overflow menu.
-- `ui/profile/ColourPickerSheet.kt` — custom colour: hue wheel, saturation/value square and live
-  card preview.
-- `ui/received/` — list, detail, notes, delete, add to system contacts, and "empty library" with a
-  confirmation dialog and an undo snackbar.
+- `ui/profile/ProfileEditorScreen.kt` + ViewModel — one personal card, input validation, strict
+  NDEF budget and delete in the overflow menu.
+- `ui/profile/AppearanceEditor.kt` — Background/Data tabs, live preview, independent lettering,
+  adaptive portrait/landscape settings and motion controls.
+- `ui/profile/BackgroundPalette.kt`, `CardColourPicker.kt`, `ColourDraft.kt` — colour handles,
+  wheel, live colour preview, commit/cancel and retained hue.
+- `ui/received/` — list, detail, notes, delete with Undo, add to system contacts, and "empty library"
+  with a confirmation dialog. Transactional whole-library clear/Undo belongs to the library stage.
 - `ui/receive/ReceiveConfirmScreen.kt` + ViewModel — confirmation bottom sheet after a tag is read.
 - `ui/settings/` — device unlock setting, library, About, no separate licences screen.
 - `ui/components/Layout.kt` — `Eyebrow`, `TxokaAppBar`, `ScreenColumn`, shared buttons.
-- `ui/components/ContactCard.kt` — hero/preview card and `Profile.cardContentColor()`.
+- `ui/components/ContactCard.kt` — legacy/appearance dispatch and unavailable-style notice.
+- `ui/components/AppearanceContactCard.kt`, `CardMaterialLayer.kt`, `FinishedCardText.kt` — local
+  background and lettering rendering; `CardFaceFrame.kt` fixes the design's physical ratio.
+- `ui/components/CardMotion.kt`, `CardViewer.kt` — local motion lifecycle and expanded front view.
 - `ui/components/Fields.kt` — `TxokaField`, `CountryChip`.
 - `ui/theme/` — `Color.kt`, `Theme.kt`, `Tokens.kt` (`Spacing`, `Corners`), `Type.kt`.
 - `ui/navigation/` — serializable routes and `TxokaNavHost`.
 - `domain/protocol/` — pure vCard 3.0 and NDEF encoding, Type 4 Tag APDU state machine.
-- `domain/profile/` — `Profile`, palettes, phone helpers, contrast helpers, repository interfaces.
+- `domain/profile/` — `Profile`, palettes, full V1 appearance model/codec, rendering capabilities,
+  phone helpers, contrast helpers and repository interfaces.
 - `domain/received/` — received contact model and repository interface.
 - `nfc/` — `HceCardPublisher`, `HceResponder`, `NdefHceService`, `NfcReader`, `IncomingCards`,
   `FakeTransport`.
@@ -99,7 +113,8 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   `sharePhone`/`shareEmail` in PR #16. Social handles are stored bare (`ana.ruiz`) and travel as
   standard `URL` properties.
 - Received contacts store the sender's name, phone, email, LinkedIn and Instagram handles, palette,
-  note and timestamp.
+  encoded appearance, note and timestamp. Appearance is nullable for legacy cards. The profile's
+  appearance is stored in its existing DataStore alongside its original keys.
 - A repeated card matches on normalised phone (digits only), lowercased email or lowercased social
   handle. Saving it refreshes the sender's fields and bumps `receivedAt`, keeps the local note and
   returns `SaveResult.Updated`; the confirm sheet shows "You already have …" and "Update contact".
@@ -108,9 +123,14 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   overwriting either, and `match()` reports no owner.
 - `ProfileRepository.delete()` clears only the `profile.*` DataStore keys; it keeps share settings
   and received contacts. The hub falls back to its empty state and HCE stops publishing.
-- Payload: vCard 3.0 plus `X-TXOKA-PROTOCOL`, `X-TXOKA-CARD-ACCENT`, `X-TXOKA-CARD-ACCENT2`, and a
+- Payload: vCard 3.0 plus `X-TXOKA-PROTOCOL`, `X-TXOKA-CARD-ACCENT`, `X-TXOKA-CARD-ACCENT2`, optional
+  `X-TXOKA-STYLE`, and a
   trailing Android Application Record naming the package so the reader opens Txoka instead of a
-  chooser. A missing protocol means version 0. NDEF payload cap: 768 bytes, AAR included.
+  chooser. A missing protocol means version 0. NDEF payload cap: 768 bytes, AAR included. Oversize
+  blocks Save and HCE fails closed. Never truncate data or remove appearance to fit.
+- Appearance wire IDs and optional-block positions are immutable. Unknown or malformed STYLE
+  falls back atomically to legacy colours while valid contact data survives. Known mosaics/effects
+  remain valid protocol values even while rendering capabilities are disabled.
 - HCE AIDs: NDEF Forum `D2760000850101` and Txoka `F054584F4B4101`.
 - `IncomingCards` is a queue, oldest first: the confirmation sheet shows the head, adds how many
   cards wait behind it, and ignores an identical card already queued. `save()`/`discard()` remove
@@ -139,16 +159,18 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   countdown only shows the time that is actually left.
 - Editor: back discards (there is no Discard button), the footer is a single full-width Save, and
   "Delete card" lives in the app-bar overflow menu with a confirmation dialog.
-- Cards always use a two-colour gradient; 7 presets in a 4×2 grid plus a custom colour picked on a
-  hue wheel. Text colour comes from `Profile.cardContentColor()` using WCAG luminance.
+- Legacy cards use their historical two-colour gradient and automatic WCAG foreground. Explicit
+  styles support six backgrounds, six lettering finishes, four text sizes and custom colours.
+  White is the default text colour, except metallic `#9BA5B5`; custom colours need legibility checks.
+- The face keeps ISO ID-1 proportions (85.60 × 53.98). Lettering scales with a shared design frame;
+  surrounding controls follow system font scale. Motion, pause and calibration never enter STYLE.
 - Accessibility baseline: 48 dp targets, content descriptions on icon-only buttons, merged
   semantics on cards and list rows, contrast checked by tests.
 - Only `material-icons-core` is available; `material-icons-extended` is not a dependency.
-- Landscape and wide windows: content uses `Modifier.contentWidth()` (`ContentMaxWidth` = 560 dp)
-  inside a horizontally centred column, so nothing stretches edge to edge. Sheets scroll and pin
-  their actions, because a bottom sheet is shorter than its content in landscape. The hub and the
-  editor are still single columns in landscape: the card scrolls out of the fold, and a two-column
-  layout for them is the known follow-up.
+- Landscape and wide windows: the hub and appearance editor adapt the card and controls into
+  side-by-side areas. The expanded viewer reserves separate space for controls and keeps the full
+  face at its physical ratio. Other screens use `Modifier.contentWidth()` (`ContentMaxWidth` =
+  560 dp) in a centred column. Sheets scroll and pin their actions in shorter landscape windows.
 
 ## Licensing and About
 
@@ -180,6 +202,9 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - `FakeProfileRepository`, `FakeReceivedContactRepository`, `FakeShareSettingsRepository`,
   `FakeNfcAvailability` and `FakeSimRegionSource` live in `app/src/test/.../testing/`.
 - Kover enforces 95% coverage for the included logic classes (see `app/build.gradle.kts`).
+- Preview sample generation reads the compiled Room version, background IDs and
+  `CardAppearanceSupport` source. Only synthetic fixtures remove unavailable layers. Keep the full
+  wire-contract goldens and tests for each capability combination; never adapt real app data this way.
 
 ## Emulator and manual verification
 
@@ -205,9 +230,11 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - Room 2.6.1 fails under KSP1 with "unexpected jvm signature V". Room 2.8.5 is pinned.
 - `kotlinx-serialization-json` (1.12.0) and the Kotlin compiler (2.4.21) are bumped together.
 - `connectedDebugAndroidTest` uninstalls the app and clears its data; reinstall afterwards.
-- `gh` is not installed and there are no GitHub API credentials. You can push branches but not
-  open PRs. Push and give the user:
-  `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`
+- Original local-environment note: "`gh` is not installed and there are no GitHub API credentials.
+  You can push branches but not open PRs." Its fallback was to provide the compare URL:
+  `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`.
+  Check the active environment: connected GitHub tools may now support issue and PR creation.
+  A stacked PR targets its preceding feature branch; do not assume every feature targets `main`.
 - Detekt limits functions to 80 lines and flags magic numbers outside `@Composable`/`@Preview`.
   Ktlint wants single-expression bodies on one line when they fit (120 columns max).
 - Disabling an HCE service component survives reinstalls, so `TxokaApplication` re-enables
@@ -222,10 +249,15 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 
 ## Roadmap
 
-1. 1.0 ships what is already built plus bug fixes and small improvements. Blocking work is release
-   signing and publication.
-2. Post-1.0: optional sharing fallback (export the card as a vCard file or QR code, without
-   `INTERNET`) and SAF export/import of the received library.
+The approved stack adds working features in this order; later items are not available in this
+branch. Each change keeps the full recognised V1 appearance contract.
+
+1. [#90](https://github.com/igarciadelamo/txoka/issues/90): backgrounds and text (this stage).
+2. [#91](https://github.com/igarciadelamo/txoka/issues/91): private library organisation and Cover Flow.
+3. [#92](https://github.com/igarciadelamo/txoka/issues/92): mosaic creation, assets and rendering.
+4. [#93](https://github.com/igarciadelamo/txoka/issues/93): QR sharing, scanning and import/export.
+5. [#94](https://github.com/igarciadelamo/txoka/issues/94): elemental effects.
+6. [#95](https://github.com/igarciadelamo/txoka/issues/95): separate Work and Leisure personal cards.
 
 ## Workflow checklist
 
