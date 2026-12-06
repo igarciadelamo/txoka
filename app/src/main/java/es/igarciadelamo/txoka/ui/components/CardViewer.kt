@@ -2,6 +2,7 @@ package es.igarciadelamo.txoka.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -44,7 +46,7 @@ import es.igarciadelamo.txoka.ui.theme.Spacing
 
 /** Uses the current window orientation without changing the activity's rotation policy. */
 @Composable
-fun CardViewer(profile: Profile, onDismiss: () -> Unit) {
+fun CardViewer(profile: Profile, onDismiss: () -> Unit, stageStart: Color? = null, stageEnd: Color? = null) {
     val motion = rememberCardMotionController()
     Dialog(
         onDismissRequest = onDismiss,
@@ -64,6 +66,9 @@ fun CardViewer(profile: Profile, onDismiss: () -> Unit) {
                     profile = profile,
                     modifier = modifier,
                     motion = motion.motion,
+                    stageStart = stageStart,
+                    stageEnd = stageEnd,
+                    reflected = true,
                 )
             }
             ViewerLayout(
@@ -143,7 +148,7 @@ private fun ViewerLayout(
                 verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
             ) {
                 actions()
-                card(Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO))
+                card(Modifier.fillMaxWidth().aspectRatio(REFLECTED_CARD_RATIO))
                 motionControls(false)
             }
         }
@@ -152,22 +157,54 @@ private fun ViewerLayout(
 
 @Composable
 private fun ViewerActions(onDismiss: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         IconButton(onClick = onDismiss) {
             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.card_viewer_close))
         }
     }
 }
 
-/** The measured stage fits the card while sibling controls keep their own layout space. */
+/** The measured stage owns the card and its reflection. Its sibling controls keep their own layout space. */
 @Composable
-internal fun CardPresentationStage(profile: Profile, modifier: Modifier, motion: CardMotion? = null) {
+internal fun CardPresentationStage(
+    profile: Profile,
+    modifier: Modifier,
+    motion: CardMotion? = null,
+    paused: Boolean = false,
+    stageStart: Color? = null,
+    stageEnd: Color? = null,
+    reflected: Boolean = false,
+) {
+    val backdrop = if (reflected) {
+        Modifier.cardStageBackground(
+            stageStart ?: profile.card.accent.toComposeColor(),
+            stageEnd ?: stageStart ?: profile.card.accent2.toComposeColor(),
+        )
+    } else {
+        Modifier
+    }
     BoxWithConstraints(
-        modifier.padding(Spacing.xs)
+        modifier.then(backdrop).padding(Spacing.xs)
             .testTag("card-presentation-stage").semantics { testTagsAsResourceId = true },
         contentAlignment = Alignment.Center,
     ) {
-        val cardWidth = minOf(maxWidth, maxHeight * PHYSICAL_CARD_RATIO)
-        ContactCard(profile = profile, modifier = Modifier.width(cardWidth), motion = motion)
+        val ratio = if (reflected) REFLECTED_CARD_RATIO else PHYSICAL_CARD_RATIO
+        val cardWidth = minOf(maxWidth, maxHeight * ratio)
+        val card: @Composable () -> Unit = {
+            ContactCard(
+                profile = profile,
+                motion = motion,
+                paused = paused,
+            )
+        }
+        if (reflected) {
+            ReflectedCard(Modifier.width(cardWidth), card)
+        } else {
+            Box(Modifier.width(cardWidth).aspectRatio(PHYSICAL_CARD_RATIO)) { card() }
+        }
     }
 }

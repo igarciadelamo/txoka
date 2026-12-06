@@ -9,18 +9,19 @@ Txoka is a native Android app that shares a contact card between two phones over
 cards received. It is local-first: no backend, no account and no `INTERNET` permission.
 
 - Kotlin + Jetpack Compose + Material 3, single Gradle module.
-- Hilt for DI, coroutines/Flow, Room for received contacts, DataStore for profile/settings,
-  libphonenumber for phone handling, Manrope as the bundled font.
+- Hilt for DI, coroutines/Flow, Room for received contacts, DataStore for profile/settings and
+  private library organisation, libphonenumber for phone handling, Manrope as the bundled font.
 - Packages: `ui/`, `domain/`, `data/`, `nfc/`, `di/`.
-- Version 1.1 (`versionCode = 2`), with unreleased background/text work. Room database version 3;
+- Version 1.1 (`versionCode = 2`), with unreleased background/text and library work. Room database version 3;
   the schema is exported to
   `app/schemas/` and committed, and every version bump must ship a real `Migration` (release builds
   have no destructive fallback).
 
 ## Current stage (December 2026)
 
-This branch is the first feature in a six-part stack, based on the 1.1 release. Its scope is card
-backgrounds and lettering ([#90](https://github.com/igarciadelamo/txoka/issues/90)).
+This branch is the second feature in a six-part stack, based on the background/text stage
+([#90](https://github.com/igarciadelamo/txoka/issues/90)). It adds private library organisation,
+Cover Flow, category shelves and reflected viewing ([#91](https://github.com/igarciadelamo/txoka/issues/91)).
 
 - Six backgrounds, independent name/contact finishes and sizes, custom colours, two/four-corner
   palettes, motion/manual controls and the expanded viewer are included.
@@ -28,9 +29,13 @@ backgrounds and lettering ([#90](https://github.com/igarciadelamo/txoka/issues/9
   immutable contract. `CardAppearanceSupport.MOSAICS` and `.EFFECTS` are both `false`. A recognised
   unavailable layer gets a legacy-colour rendering and an explicit notice; never strip it from
   the stored or shared model to make rendering easier.
-- There is one personal profile, the existing searchable received list and NFC-only sharing.
-  Save remains blocked above the complete 768-byte NDEF cap. No QR dependencies, camera permission,
-  mosaic assets, effect renderer, private library organisation or personal-card slots belong here.
+- The library adds categories, favourites, card/category ordering, search and category filters
+  across Cover Flow, shelves and list. Organisation stays in its own private DataStore.
+- Reflected stages keep equal space above and below the face. Both floor ends retain the category
+  hues under a dark overlay; the hub card stays directly on the screen background.
+- There is one personal profile and NFC-only sharing. Save remains blocked above the complete
+  768-byte NDEF cap. No QR dependencies, camera permission, mosaic assets, effect renderer or
+  personal-card slots belong here.
 - Room 3 adds nullable appearance storage with an explicit 2→3 migration. Keep the 1→2 migration.
 - Build and device results must be recorded for the revision actually tested. Historical combined
   feature screenshots and test counts are not evidence for this staged branch.
@@ -75,16 +80,18 @@ Run `assembleDebug + testDebugUnitTest + detekt + ktlintCheck` before every comm
 `CARD_APPEARANCE.md` the immutable STYLE contract and staged rendering boundary, and `TESTING.md`
 the build, signing and test commands.
 
-- `ui/share/ShareScreen.kt` + ViewModel — hub: app bar actions, hero card with edit overlay, NFC
-  module, privacy footer.
+- `ui/share/ShareScreen.kt` + ViewModel — hub: app bar actions, plain hero card with edit/expand
+  actions in its section heading, NFC module and privacy footer.
 - `ui/profile/ProfileEditorScreen.kt` + ViewModel — one personal card, input validation, strict
   NDEF budget and delete in the overflow menu.
 - `ui/profile/AppearanceEditor.kt` — Background/Data tabs, live preview, independent lettering,
   adaptive portrait/landscape settings and motion controls.
 - `ui/profile/BackgroundPalette.kt`, `CardColourPicker.kt`, `ColourDraft.kt` — colour handles,
   wheel, live colour preview, commit/cancel and retained hue.
-- `ui/received/` — list, detail, notes, delete with Undo, add to system contacts, and "empty library"
-  with a confirmation dialog. Transactional whole-library clear/Undo belongs to the library stage.
+- `ui/received/` — search/filter state, detail, notes, delete with Undo, add to system contacts and
+  confirmed whole-library clear/Undo; serialized operations track contact and metadata restoration.
+- `ui/library/` — Cover Flow, category shelves, list controls and the category/card organizer.
+  Only the centered, uncovered card uses live motion; neighbours and thumbnails stay static.
 - `ui/receive/ReceiveConfirmScreen.kt` + ViewModel — confirmation bottom sheet after a tag is read.
 - `ui/settings/` — device unlock setting, library, About, no separate licences screen.
 - `ui/components/Layout.kt` — `Eyebrow`, `TxokaAppBar`, `ScreenColumn`, shared buttons.
@@ -92,6 +99,8 @@ the build, signing and test commands.
 - `ui/components/AppearanceContactCard.kt`, `CardMaterialLayer.kt`, `FinishedCardText.kt` — local
   background and lettering rendering; `CardFaceFrame.kt` fixes the design's physical ratio.
 - `ui/components/CardMotion.kt`, `CardViewer.kt` — local motion lifecycle and expanded front view.
+- `ui/components/ReflectedCard.kt` — one live face and a noninteractive pixel reflection, with
+  category-coloured stages and dark tinted floors.
 - `ui/components/Fields.kt` — `TxokaField`, `CountryChip`.
 - `ui/theme/` — `Color.kt`, `Theme.kt`, `Tokens.kt` (`Spacing`, `Corners`), `Type.kt`.
 - `ui/navigation/` — serializable routes and `TxokaNavHost`.
@@ -99,10 +108,13 @@ the build, signing and test commands.
 - `domain/profile/` — `Profile`, palettes, full V1 appearance model/codec, rendering capabilities,
   phone helpers, contrast helpers and repository interfaces.
 - `domain/received/` — received contact model and repository interface.
+- `domain/library/` — private categories, view modes, organisation and restore snapshots.
 - `nfc/` — `HceCardPublisher`, `HceResponder`, `NdefHceService`, `NfcReader`, `IncomingCards`,
   `FakeTransport`.
 - `data/profile/` — DataStore profile and share-settings repositories.
 - `data/received/` — Room entity, DAO, database, migrations and repository.
+- `data/library/` — bounded versioned codec and atomic updates in the separate
+  `library_organization` preferences file; no new Room schema or migration.
 - `di/` — Hilt modules.
 
 ## Data model and protocol
@@ -115,6 +127,13 @@ the build, signing and test commands.
 - Received contacts store the sender's name, phone, email, LinkedIn and Instagram handles, palette,
   encoded appearance, note and timestamp. Appearance is nullable for legacy cards. The profile's
   appearance is stored in its existing DataStore alongside its original keys.
+- Categories (name, icon, flat/two-colour background), assignments, category/card order, favourites
+  and the view mode are private metadata keyed by received-contact ID. They never enter profiles,
+  STYLE or NFC. Existing contacts start uncategorized; Cover Flow is the default view. Deleting a
+  category unassigns its cards without deleting them. Pruning removes orphaned contact metadata.
+- Whole-library clear snapshots and deletes contacts in one Room transaction. Undo restores an
+  atomic batch with original IDs, preserving metadata links. Serialized ViewModel operations track
+  contact and metadata restoration separately so a retry never inserts restored contacts twice.
 - A repeated card matches on normalised phone (digits only), lowercased email or lowercased social
   handle. Saving it refreshes the sender's fields and bumps `receivedAt`, keeps the local note and
   returns `SaveResult.Updated`; the confirm sheet shows "You already have …" and "Update contact".
@@ -146,8 +165,9 @@ the build, signing and test commands.
   - `title != null` → back arrow + screen title (secondary screens).
   - Surface background, 1 dp hairline (`HairlineLight = 0x3D171614`,
     `HairlineDark = 0x33FFFFFF`) and an 8 dp, 7%-black shadow.
-- Hub: no bottom quick actions. A pencil overlay on the card opens the editor; a contacts icon
-  (no numeric badge) sits in the app bar left of Settings.
+- Hub: edit and expand actions sit in the card section heading. The face is directly on the
+  screen background, without a floor or reflection. A contacts icon (no numeric badge) sits in the
+  app bar left of Settings; there are no bottom quick actions.
 - The hub sharing module is a two-state control (Send / Receive), not an on/off switch, because
   "stop sending" means "start receiving". The role also picks the NFC mechanism: Receive reads with
   `enableReaderMode` (needed on vendor builds that never dispatch NDEF intents to third-party apps),
@@ -163,14 +183,23 @@ the build, signing and test commands.
   styles support six backgrounds, six lettering finishes, four text sizes and custom colours.
   White is the default text colour, except metallic `#9BA5B5`; custom colours need legibility checks.
 - The face keeps ISO ID-1 proportions (85.60 × 53.98). Lettering scales with a shared design frame;
-  surrounding controls follow system font scale. Motion, pause and calibration never enter STYLE.
+  surrounding controls follow system font scale. Motion and calibration never enter STYLE.
+- Library modes are Cover Flow, category shelves (the grid icon) and list. Apply category,
+  favourites and search filters across all three. Recent orders cards by received time. The
+  organizer edits category names/icons/colours, orders categories/cards and moves cards. Drag
+  handles have button alternatives. Preserve viewer selection and category drafts across rotation.
+- Interpolate both category colours while swiping Cover Flow. The stage darkens to a floor with
+  those same hues at its left and right ends. A reflected face has equal headroom and footroom;
+  its mirrored pixels occupy the lower space without extra interaction or accessibility focus.
 - Accessibility baseline: 48 dp targets, content descriptions on icon-only buttons, merged
   semantics on cards and list rows, contrast checked by tests.
 - Only `material-icons-core` is available; `material-icons-extended` is not a dependency.
-- Landscape and wide windows: the hub and appearance editor adapt the card and controls into
-  side-by-side areas. The expanded viewer reserves separate space for controls and keeps the full
-  face at its physical ratio. Other screens use `Modifier.contentWidth()` (`ContentMaxWidth` =
-  560 dp) in a centred column. Sheets scroll and pin their actions in shorter landscape windows.
+- Landscape and wide windows: the hub and editor adapt the card and controls into side-by-side
+  areas. The library and expanded viewer maximise card height at the physical ratio; side rails
+  keep controls clear of the face and reflection. Clip Cover Flow neighbours at the rail edge. The
+  landscape viewer hides system bars and restores their previous visibility on dismissal. Other
+  screens use `Modifier.contentWidth()` (`ContentMaxWidth` = 560 dp) in a centred column. Sheets
+  scroll and pin their actions in shorter landscape windows.
 
 ## Licensing and About
 
@@ -200,7 +229,11 @@ the build, signing and test commands.
 - Pure protocol, profile, contrast, ViewModel and state logic are unit-tested.
 - Compose screens are verified manually on the emulator; add Compose previews for new components.
 - `FakeProfileRepository`, `FakeReceivedContactRepository`, `FakeShareSettingsRepository`,
-  `FakeNfcAvailability` and `FakeSimRegionSource` live in `app/src/test/.../testing/`.
+  `FakeLibraryOrganizationRepository`, `FakeNfcAvailability` and `FakeSimRegionSource` live in
+  `app/src/test/.../testing/`.
+- Library tests cover private codec bounds, persistence/pruning, filters/order/favourites,
+  transactional clear, original-ID batch restore and retry-safe Undo. Instrumented cases cover
+  category pager changes, physical proportions, tinted floors and reflection clipping.
 - Kover enforces 95% coverage for the included logic classes (see `app/build.gradle.kts`).
 - Preview sample generation reads the compiled Room version, background IDs and
   `CardAppearanceSupport` source. Only synthetic fixtures remove unavailable layers. Keep the full
@@ -252,8 +285,8 @@ the build, signing and test commands.
 The approved stack adds working features in this order; later items are not available in this
 branch. Each change keeps the full recognised V1 appearance contract.
 
-1. [#90](https://github.com/igarciadelamo/txoka/issues/90): backgrounds and text (this stage).
-2. [#91](https://github.com/igarciadelamo/txoka/issues/91): private library organisation and Cover Flow.
+1. [#90](https://github.com/igarciadelamo/txoka/issues/90): backgrounds and text (included).
+2. [#91](https://github.com/igarciadelamo/txoka/issues/91): private library organisation and Cover Flow (this stage).
 3. [#92](https://github.com/igarciadelamo/txoka/issues/92): mosaic creation, assets and rendering.
 4. [#93](https://github.com/igarciadelamo/txoka/issues/93): QR sharing, scanning and import/export.
 5. [#94](https://github.com/igarciadelamo/txoka/issues/94): elemental effects.

@@ -9,7 +9,7 @@ permalink: /privacy/
 Applies to Txoka for Android, distributed on Google Play. This page is the policy URL declared in
 Play Console and must stay publicly reachable without a login.
 
-Last updated: 5 December 2026
+Last updated: 6 December 2026
 
 ## English
 
@@ -20,6 +20,8 @@ local-first: there is no account and no server.
 
 - The card you create: name, phone, email, LinkedIn handle, Instagram handle, card colours and
   appearance choices such as the background and lettering.
+- Your private library organisation: category names, icons and colours, category/card order,
+  assignments, favourites and library view. These settings stay local and do not alter the contact.
 - Your sharing preferences, such as requiring the device to be unlocked before sharing.
 - The cards you receive: the same fields as above, plus the date you received them and any note you
   add.
@@ -37,7 +39,7 @@ local-first: there is no account and no server.
 Cards travel directly from one phone to another over NFC. Nothing passes through a server, and the
 other phone stores the card only if its owner accepts it. The card includes its contact fields,
 colours and appearance identifiers. Material images and motion-sensor readings stay on the device
-and are not shared.
+and are not shared. Private notes and library organisation never enter the NFC message.
 
 ### Android backup
 
@@ -50,6 +52,7 @@ your library. You can turn backup off in the system settings of your device.
 
 - Delete your card from the editor. Received cards are deleted one by one from their detail screen,
   or all at once with "Empty library".
+- Deleting a category leaves its contacts available without that category.
 - Uninstalling the app removes its local data.
 - A backup copy already made by the system follows your Google account's retention rules; managing
   it is done from your Google account, not from Txoka.
@@ -75,6 +78,9 @@ recibes. Es local-first: no hay cuenta ni servidor.
 
 - La tarjeta que creas: nombre, teléfono, email, usuario de LinkedIn, usuario de Instagram, colores
   de la tarjeta y opciones de apariencia como el fondo y las letras.
+- La organización privada de tu biblioteca: nombres, iconos y colores de categorías, orden de
+  categorías y tarjetas, asignaciones, favoritas y vista elegida. Estos ajustes son locales y no
+  cambian el contacto.
 - Tus preferencias de compartición, como exigir que el dispositivo esté desbloqueado para compartir.
 - Las tarjetas que recibes: los mismos campos, más la fecha de recepción y la nota que añadas.
 
@@ -91,7 +97,8 @@ recibes. Es local-first: no hay cuenta ni servidor.
 Las tarjetas viajan directamente de un teléfono a otro por NFC. Nada pasa por un servidor, y el otro
 teléfono solo guarda la tarjeta si su dueño la acepta. La tarjeta incluye sus datos de contacto,
 colores e identificadores de apariencia. Las imágenes de los materiales y las lecturas de los
-sensores de movimiento se quedan en el dispositivo y no se comparten.
+sensores de movimiento se quedan en el dispositivo y no se comparten. Las notas privadas y la
+organización de la biblioteca nunca entran en el mensaje NFC.
 
 ### Copia de seguridad de Android
 
@@ -105,6 +112,7 @@ los ajustes del sistema de tu dispositivo.
 
 - Borra tu tarjeta desde el editor. Las tarjetas recibidas se borran de una en una desde su pantalla
   de detalle, o todas a la vez con "Vaciar biblioteca".
+- Borrar una categoría conserva sus contactos, que quedan disponibles sin esa categoría.
 - Desinstalar la app elimina sus datos locales.
 - La copia que el sistema ya haya hecho sigue las reglas de conservación de tu cuenta de Google;
   se gestiona desde tu cuenta, no desde Txoka.

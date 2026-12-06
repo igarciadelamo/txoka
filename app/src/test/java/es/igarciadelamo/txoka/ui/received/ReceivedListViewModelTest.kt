@@ -1,7 +1,10 @@
 package es.igarciadelamo.txoka.ui.received
 
+import es.igarciadelamo.txoka.domain.library.LibraryOrganizationRepository
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
+import es.igarciadelamo.txoka.domain.received.ReceivedContactRepository
 import es.igarciadelamo.txoka.nfc.NfcStatus
+import es.igarciadelamo.txoka.testing.FakeLibraryOrganizationRepository
 import es.igarciadelamo.txoka.testing.FakeNfcAvailability
 import es.igarciadelamo.txoka.testing.FakeReceivedContactRepository
 import es.igarciadelamo.txoka.testing.MainDispatcherRule
@@ -143,6 +146,7 @@ class ReceivedListViewModelTest {
         val viewModel = viewModel(repository, deleted)
         collect(viewModel)
 
+        repository.delete(contacts.first().id)
         deleted.remember(contacts.first())
         advanceUntilIdle()
         assertEquals(contacts.first(), viewModel.pendingDelete.value)
@@ -151,7 +155,7 @@ class ReceivedListViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.pendingDelete.value)
-        assertEquals(4, viewModel.state.value.names.size)
+        assertEquals(3, viewModel.state.value.names.size)
         assertTrue(viewModel.state.value.names.contains("Marta Ruiz"))
     }
 
@@ -204,7 +208,7 @@ class ReceivedListViewModelTest {
         repository: FakeReceivedContactRepository,
         deleted: DeletedContactStore = DeletedContactStore(),
         nfc: FakeNfcAvailability = FakeNfcAvailability(),
-    ) = ReceivedListViewModel(repository, deleted, nfc)
+    ) = libraryViewModel(repository, deleted = deleted, nfc = nfc)
 
     private val ReceivedListUiState.names: List<String>
         get() = items.filterIsInstance<ReceivedListItem.Card>().map { it.contact.name }
@@ -214,3 +218,10 @@ class ReceivedListViewModelTest {
         advanceUntilIdle()
     }
 }
+
+internal fun libraryViewModel(
+    repository: ReceivedContactRepository,
+    library: LibraryOrganizationRepository = FakeLibraryOrganizationRepository(),
+    deleted: DeletedContactStore = DeletedContactStore(),
+    nfc: FakeNfcAvailability = FakeNfcAvailability(),
+) = ReceivedListViewModel(repository, library, deleted, nfc)

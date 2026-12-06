@@ -2,9 +2,17 @@
 
 The commands, the signing setup and the manual checks the emulator cannot cover.
 
-This branch contains the background/text stage only. Results from the combined-feature reference
-branch, including library, QR and effect screenshots or test counts, do not validate this revision.
-Record the tested commit, commands, device and outcome before claiming a check passed.
+This branch contains backgrounds/text and the library stage. Results from the combined-feature
+reference branch, including library, QR and effect screenshots or test counts, do not validate this
+revision. Record the tested commit, commands, device and outcome before claiming a check passed.
+
+## Stage 2 verification
+
+The integrated library stage passes 367 debug JVM tests in 52 suites, with zero failures,
+errors or skips. Debug and instrumented Kotlin compilation, the 95% Kover gate, Detekt,
+ktlint and debug lint pass. Lint reports zero errors and nine warnings.
+Instrumented tests were compiled, not run; no new downloadable Preview APK was requested.
+Device rendering and new screenshots remain pending for this extracted revision.
 
 ## Stage 1 working-tree verification — 5 December 2026
 
@@ -110,12 +118,20 @@ python3 -m unittest discover -s scripts/ci/tests
 Only fictional fixture bytes are adapted. Real stored and received styles must retain recognised
 unavailable fields; rendering them with a notice must not change their encoded value.
 
+Library JVM coverage exercises the versioned codec and corruption bounds, private DataStore
+round trips, pruning, category/card order, filters and favourites. Clear/Undo cases cover original
+IDs, arrivals while Undo is pending, metadata failure and retry, and atomic batch failure. These
+cases must pass against the integrated stage rather than a combined-feature reference checkout.
+
 ## Instrumented tests
 
-`ReceivedContactDaoTest` covers ordering, match lookup and note/delete queries against an
-in-memory Room database. `TxokaMigrationTest` exercises the upgrade chain to Room 3, including the
-nullable appearance column, and checks that stored cards and notes survive. Material rendering
-cases exercise local assets and Canvas composition. Run them with the emulator or
+`ReceivedContactDaoTest` covers ordering, match lookup, note/delete queries, transactional clear
+and atomic restore against an in-memory Room database. `TxokaMigrationTest` exercises the upgrade
+chain to Room 3, including the nullable appearance column, and checks that stored cards and notes
+survive. Material cases exercise local assets and Canvas composition. `CardProportionsTest` also
+compares library text scaling; `CardReflectionTest` checks live reflection pixels, tinted floor
+ends and landscape clipping; `LibraryCategoryPagerTest` checks filtered/reordered pager actions.
+These sources require device execution in addition to compilation. Run them with an emulator or
 device attached:
 
 ```sh
@@ -161,22 +177,45 @@ animation setting. The [V1 contract](CARD_APPEARANCE.md) defines exact bytes sep
   original unavailable layer's encoded values. No creation controls for those layers should appear.
 - Upgrade an existing Room 2 library, including cards with notes, then receive styled cards and
   test sender updates and single-card delete/Undo. Keep IDs, dates, notes and appearance intact.
-  Whole-library transactional clear/Undo is verified with the later library feature.
+  Also run the library clear/Undo cases below.
 - Exchange new-to-new, old-to-new and new-to-old cards on two physical phones. Verify legacy
   diagonal fallback, Unicode fields, queueing and the unchanged unlock/return-offer rules.
   Save must reject an over-budget styled draft without truncation; HCE must never publish it.
 - Check light/dark themes, 200% font scale, TalkBack descriptions and order, 48 dp targets and
   disabled system animations. Custom text colours require manual contrast review.
 
-The app remains a single personal profile with the searchable received list and NFC-only sharing.
-Library organisation, mosaics, QR, effects and Work/Leisure flows belong to later stages.
+## Library and reflected-view checks
+
+- Upgrade a library with existing contacts: all start Uncategorized and Cover Flow is the default.
+  Create flat and two-colour categories, edit names/icons/colours, order categories/cards and mark
+  favourites. Reopen the app to verify private organisation and the selected mode persist.
+- Switch among Cover Flow, category shelves (the grid icon) and list. Combine search, category and
+  favourites filters; use Recent ordering. Shrink and expand results repeatedly, reorder or remove
+  the centered card, and verify arrows and expanded-card actions still refer to the displayed card.
+- Swipe between categories with distinct colours. Compare both ends of the top stage and dark floor:
+  the floor must retain each end's hue, with one matching hue for flat categories. Check shelf label
+  backgrounds and expanded library cards. Confirm the hub has no floor or reflection.
+- In portrait and landscape, compare headroom and footroom around the reflected face. Keep the
+  complete face and reflection clear of the side controls; neighbours must not draw over the
+  navigation rail. Dismiss the landscape viewer and confirm system bars return to their prior state.
+- Rotate with an expanded card or category draft open. Confirm selection and edits survive.
+  Background/resume the app, disable system animations, and check that covered cards and shelf
+  thumbnails stay static. Check TalkBack does not focus a duplicate reflected card.
+- Delete a category without losing contacts. Delete one contact and Undo. Empty the library,
+  receive another card while Undo is pending, then Undo: verify original IDs, dates, notes, style,
+  category assignments, favourites and ordering, with the new arrival retained. Verify failed
+  metadata restore can retry without duplicating already-restored contacts.
+
+The app remains a single personal profile with NFC-only sharing. Mosaic rendering, QR, elemental
+effects and Work/Leisure flows belong to later stages.
 
 ## Store kit
 
 `store/` holds what Play Console asks for: the 512 px icon, the feature graphic, the phone
 screenshots per language and [`store/play-listing.md`](store/play-listing.md), with the listing
 copy, the release notes and the App content answers. `store/screenshots/readme/` keeps the
-downsized historical overview images. They predate the background/text editor and are not embedded
-as current screenshots. Fresh captures should bind evidence to this stage's source revision.
+downsized historical overview images. They predate this staged branch and are not embedded as
+current screenshots. Combined-feature library galleries also do not validate this branch. Fresh
+captures should bind evidence to the exact source revision and record device execution separately.
 `store/material-sources/` retains approved source artwork and provenance. `docs/` is published by
 GitHub Pages and is for the privacy policy only.
