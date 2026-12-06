@@ -30,19 +30,25 @@ no backend, no account and no `INTERNET` permission.
 - **Receive.** Nothing is stored until you accept it. Cards that arrive while the sheet is open wait
   in a queue instead of overwriting each other, and a card you already have is updated rather than
   duplicated.
-- **Keep.** A searchable library with the date, a note you can add, call and email actions, and
-  *Add to contacts* without asking for `WRITE_CONTACTS`.
+- **Keep.** Browse received cards in Cover Flow, category shelves or a list. Create private
+  categories with names, icons and colours; order cards, mark favourites and filter across every
+  view. Notes, dates, call/email actions and *Add to contacts* remain available.
+- **View.** Category colours carry into the dark reflective floor. The enlarged card keeps equal
+  space above and below its face, with controls beside it in landscape. The home card stays on
+  the plain screen background.
+- **Undo.** Emptying the library and restoring it keeps each contact's identity, notes, style and
+  private organisation, including cards received while Undo is pending.
 - **Nothing leaves the phone.** No ads, no analytics, no crash reporting. Links to a profile open in
   the browser: the app never fetches them.
 
-This branch adds backgrounds and lettering. Mosaic and elemental-effect identifiers are recognised
-and preserved for compatibility, but those layers cannot yet be created or rendered. A card using
-them shows its legacy colours with an explicit notice. Private library categories and Cover Flow,
-QR sharing, and separate Work/Leisure cards are later features. The app currently has one personal
-card and the searchable received-card list.
+This branch includes backgrounds, lettering and private library organisation. Mosaic and
+elemental-effect identifiers are recognised and preserved for compatibility, but those layers
+cannot yet be created or rendered. A card using them shows its legacy colours with an explicit
+notice. QR sharing and separate Work/Leisure cards arrive in later features. The app currently
+has one personal card and shares over NFC.
 
-Updated screenshots for this editor have not been captured. The existing store overview images
-predate these changes and are not presented here as the current interface.
+Updated screenshots for this staged branch have not been captured. Existing store images and
+combined-feature captures are historical material, not evidence for this interface.
 
 ## Requirements
 

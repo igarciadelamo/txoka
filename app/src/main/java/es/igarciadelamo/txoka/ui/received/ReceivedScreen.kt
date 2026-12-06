@@ -4,21 +4,30 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -32,13 +41,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -54,20 +66,47 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import es.igarciadelamo.txoka.R
+import es.igarciadelamo.txoka.domain.library.LibraryCategory
+import es.igarciadelamo.txoka.domain.library.LibraryViewMode
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.RgbColor
 import es.igarciadelamo.txoka.domain.received.ReceivedContact
+import es.igarciadelamo.txoka.ui.components.CardViewer
 import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
 import es.igarciadelamo.txoka.ui.components.cardContentColor
 import es.igarciadelamo.txoka.ui.components.contentWidth
 import es.igarciadelamo.txoka.ui.components.toComposeColor
+import es.igarciadelamo.txoka.ui.library.LibraryContactActions
+import es.igarciadelamo.txoka.ui.library.LibraryCoverFlow
+import es.igarciadelamo.txoka.ui.library.LibraryFilter
+import es.igarciadelamo.txoka.ui.library.LibraryModeControl
+import es.igarciadelamo.txoka.ui.library.LibraryOrganizer
+import es.igarciadelamo.txoka.ui.library.LibraryPagerControls
+import es.igarciadelamo.txoka.ui.library.LibraryShelves
+import es.igarciadelamo.txoka.ui.library.categoryColors
+import es.igarciadelamo.txoka.ui.library.categoryName
+import es.igarciadelamo.txoka.ui.library.libraryProfile
+import es.igarciadelamo.txoka.ui.library.rememberLibraryPagerState
 import es.igarciadelamo.txoka.ui.theme.Corners
 import es.igarciadelamo.txoka.ui.theme.Spacing
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
 import java.time.LocalDate
 import java.time.ZoneId
+
+private data class LibraryCallbacks(
+    val pager: PagerState,
+    val openCard: (ReceivedContact) -> Unit,
+    val openContact: (Long) -> Unit,
+    val organize: () -> Unit,
+    val receive: () -> Unit,
+    val filter: (LibraryFilter) -> Unit,
+    val categoryFilter: (String?) -> Unit,
+    val viewMode: (LibraryViewMode) -> Unit,
+    val favorite: (Long, Boolean) -> Unit,
+    val centered: (Long) -> Unit,
+)
 
 @Composable
 fun ReceivedScreen(
@@ -79,59 +118,74 @@ fun ReceivedScreen(
     onReceive: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onFilterChange: (LibraryFilter) -> Unit = {},
+    onCategoryFilterChange: (String?) -> Unit = {},
+    onViewModeChange: (LibraryViewMode) -> Unit = {},
+    onSaveCategory: (LibraryCategory) -> Unit = {},
+    onDeleteCategory: (String) -> Unit = {},
+    onReorderCategories: (List<String>) -> Unit = {},
+    onMoveCard: (Long, String?) -> Unit = { _, _ -> },
+    onReorderCards: (String?, List<Long>) -> Unit = { _, _ -> },
+    onFavorite: (Long, Boolean) -> Unit = { _, _ -> },
 ) {
     var confirmClear by remember { mutableStateOf(false) }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            LibraryAppBar(
-                canClear = state.hasContacts,
-                onClear = { confirmClear = true },
-                onBack = onBack,
-            )
-            SearchField(
-                value = state.query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .contentWidth()
-                    .padding(horizontal = Spacing.xl, vertical = Spacing.md),
-            )
-            if (state.items.isEmpty()) {
-                EmptyState(
-                    isLoading = state.isLoading,
-                    searching = state.query.isNotBlank(),
-                    canReceive = state.canReceive,
-                    onReceive = onReceive,
-                    modifier = Modifier
-                        .weight(1f)
-                        .navigationBarsPadding(),
-                )
-            } else {
-                ContactList(
-                    rows = state.items,
-                    onOpenContact = onOpenContact,
-                    modifier = Modifier
-                        .weight(1f)
-                        .navigationBarsPadding()
-                        .contentWidth(),
-                )
-            }
+    var organize by rememberSaveable { mutableStateOf(false) }
+    var viewerId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val viewer = state.allContacts.firstOrNull { it.id == viewerId }
+    LaunchedEffect(state.isLoading, state.allContacts, viewerId) {
+        if (!state.isLoading && viewerId != null && viewer == null) viewerId = null
+    }
+    var centeredId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val pager = rememberLibraryPagerState(state.contacts, centeredId)
+    val callbacks = LibraryCallbacks(
+        pager = pager,
+        openCard = { viewerId = it.id },
+        openContact = onOpenContact,
+        organize = { organize = true },
+        receive = onReceive,
+        filter = onFilterChange,
+        categoryFilter = onCategoryFilterChange,
+        viewMode = onViewModeChange,
+        favorite = onFavorite,
+        centered = { centeredId = it },
+    )
+    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val libraryVisible = viewer == null && !organize
+        val requestClear = { confirmClear = true }
+        if (maxWidth > maxHeight) {
+            LandscapeLibrary(state, centeredId, callbacks, onQueryChange, requestClear, onBack, libraryVisible)
+        } else {
+            PortraitLibrary(state, callbacks, onQueryChange, requestClear, onBack, libraryVisible)
         }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding(),
+        if (!organize) {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+            )
+        }
+    }
+    if (organize && !state.isLoading) {
+        LibraryOrganizer(
+            state,
+            onSaveCategory,
+            onDeleteCategory,
+            onMoveCard,
+            onReorderCards,
+            onFavorite,
+            onDismiss = { organize = false },
+            snackbarHostState = snackbarHostState,
+            onReorderCategories = onReorderCategories,
         )
     }
-
+    viewer?.let {
+        val (start, end) = categoryColors(it, state.organization)
+        CardViewer(
+            profile = it.libraryProfile(),
+            onDismiss = { viewerId = null },
+            stageStart = start,
+            stageEnd = end,
+        )
+    }
     if (confirmClear) {
         ClearLibraryDialog(
             count = state.libraryCount,
@@ -145,12 +199,164 @@ fun ReceivedScreen(
 }
 
 @Composable
-private fun LibraryAppBar(canClear: Boolean, onClear: () -> Unit, onBack: () -> Unit) {
+private fun PortraitLibrary(
+    state: ReceivedListUiState,
+    callbacks: LibraryCallbacks,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    onBack: () -> Unit,
+    visible: Boolean,
+) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        LibraryAppBar(state.hasContacts, onClear, onBack, callbacks.organize)
+        SearchField(
+            state.query,
+            onQueryChange,
+            Modifier.contentWidth().padding(horizontal = Spacing.xl, vertical = Spacing.sm),
+        )
+        LibraryFilters(state, callbacks.filter, callbacks.categoryFilter, Modifier.contentWidth())
+        LibraryPresentation(state, callbacks, landscape = false, visible, Modifier.weight(1f))
+        LibraryModeControl(
+            state.organization.viewMode,
+            callbacks.viewMode,
+            Modifier.contentWidth().navigationBarsPadding(),
+        )
+    }
+}
+
+@Composable
+private fun LandscapeLibrary(
+    state: ReceivedListUiState,
+    centeredId: Long?,
+    callbacks: LibraryCallbacks,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    onBack: () -> Unit,
+    visible: Boolean,
+) {
+    Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(
+            Modifier.width(176.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LibraryRailHeader(state.hasContacts, onClear, onBack, callbacks.organize)
+            SearchField(state.query, onQueryChange, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+            LibraryFilters(state, callbacks.filter, callbacks.categoryFilter)
+            val contact = state.contacts.firstOrNull { it.id == centeredId } ?: state.contacts.firstOrNull()
+            if (state.organization.viewMode == LibraryViewMode.COVER_FLOW && contact != null) {
+                Text(
+                    categoryName(contact, state.organization),
+                    Modifier.padding(8.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                TextButton(onClick = { callbacks.openContact(contact.id) }) {
+                    Text(contact.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                LibraryPagerControls(callbacks.pager, state.contacts.size, onDark = false)
+                LibraryContactActions(
+                    contact,
+                    state.organization,
+                    callbacks.favorite,
+                    callbacks.organize,
+                    onDark = false,
+                    stacked = true,
+                )
+            }
+            if (state.organization.viewMode != LibraryViewMode.COVER_FLOW || contact == null) {
+                TextButton(onClick = callbacks.organize) { Text(stringResource(R.string.library_organize)) }
+            }
+            LibraryModeControl(state.organization.viewMode, callbacks.viewMode)
+        }
+        LibraryPresentation(
+            state,
+            callbacks,
+            landscape = true,
+            visible,
+            Modifier.weight(1f).fillMaxHeight().clipToBounds(),
+        )
+    }
+}
+
+@Composable
+private fun LibraryRailHeader(canClear: Boolean, onClear: () -> Unit, onBack: () -> Unit, onOrganize: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+        }
+        IconButton(onClick = onOrganize) {
+            Icon(Icons.Default.Edit, stringResource(R.string.library_organize))
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }, enabled = canClear) {
+                Icon(Icons.Default.MoreVert, stringResource(R.string.action_more))
+            }
+            DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.library_clear)) },
+                    onClick = {
+                        menuOpen = false
+                        onClear()
+                    },
+                )
+            }
+        }
+    }
+    Text(
+        stringResource(R.string.received_title),
+        Modifier.padding(horizontal = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+@Composable
+private fun LibraryPresentation(
+    state: ReceivedListUiState,
+    callbacks: LibraryCallbacks,
+    landscape: Boolean,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (state.contacts.isEmpty()) {
+        val hasFilters = state.categoryFilterId != null || state.filter == LibraryFilter.FAVORITES
+        EmptyState(
+            isLoading = state.isLoading,
+            searching = state.query.isNotBlank() || hasFilters,
+            canReceive = state.canReceive,
+            onReceive = callbacks.receive,
+            modifier = modifier,
+        )
+    } else {
+        when (state.organization.viewMode) {
+            LibraryViewMode.COVER_FLOW -> LibraryCoverFlow(
+                contacts = state.contacts,
+                organization = state.organization,
+                pager = callbacks.pager,
+                landscape = landscape,
+                onOpenCard = callbacks.openCard,
+                onOpenContact = callbacks.openContact,
+                onFavorite = callbacks.favorite,
+                onOrganize = callbacks.organize,
+                onCentered = callbacks.centered,
+                modifier = modifier,
+                visible = visible,
+            )
+            LibraryViewMode.SHELVES -> LibraryShelves(state.sections, callbacks.openCard, callbacks.organize, modifier)
+            LibraryViewMode.LIST -> ContactList(state.items, callbacks.openContact, modifier.contentWidth())
+        }
+    }
+}
+
+@Composable
+private fun LibraryAppBar(canClear: Boolean, onClear: () -> Unit, onBack: () -> Unit, onOrganize: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     TxokaAppBar(
         title = stringResource(R.string.received_title),
         onBack = onBack,
         actions = {
+            IconButton(onClick = onOrganize) {
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.library_organize))
+            }
             if (canClear) {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(
@@ -345,7 +551,7 @@ private fun EmptyState(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = stringResource(
-                        if (searching) R.string.received_empty else R.string.received_empty_title,
+                        if (searching) R.string.library_filters_empty else R.string.received_empty_title,
                     ),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -382,26 +588,28 @@ private fun ReceivedContact.initials(): String = name
 @Composable
 private fun ReceivedScreenPreview() {
     val now = System.currentTimeMillis()
+    val contacts = listOf(
+        ReceivedContact(id = 1, name = "Marta Ruiz", phone = "+34 600 111 222", receivedAt = now),
+        ReceivedContact(
+            id = 2,
+            name = "Ana López",
+            email = "ana@example.com",
+            receivedAt = now - 86400000 * 3,
+            card = CardPalette(
+                accent = RgbColor(0x7C, 0x3A, 0xED),
+                accent2 = RgbColor(0xC0, 0x26, 0xD3),
+            ),
+        ),
+    )
     val snackbarHostState = remember { SnackbarHostState() }
     TxokaTheme {
         ReceivedScreen(
             state = ReceivedListUiState(
-                items = listOf(
-                    ReceivedContact(id = 1, name = "Marta Ruiz", phone = "+34 600 111 222", receivedAt = now),
-                    ReceivedContact(
-                        id = 2,
-                        name = "Ana López",
-                        email = "ana@example.com",
-                        receivedAt = now - 86400000 * 3,
-                        card = CardPalette(
-                            accent = RgbColor(0x7C, 0x3A, 0xED),
-                            accent2 = RgbColor(0xC0, 0x26, 0xD3),
-                        ),
-                    ),
-                ).toLibraryItems(LocalDate.now(), ZoneId.systemDefault()),
+                contacts = contacts,
+                allContacts = contacts,
+                items = contacts.toLibraryItems(LocalDate.now(), ZoneId.systemDefault()),
                 isLoading = false,
                 hasContacts = true,
-                libraryCount = 2,
             ),
             snackbarHostState = snackbarHostState,
             onQueryChange = {},

@@ -3,6 +3,7 @@ package es.igarciadelamo.txoka.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -24,10 +25,12 @@ import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardBackground
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.CardTextStyle
-import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.RgbColor
 import es.igarciadelamo.txoka.domain.profile.TextFinish
 import es.igarciadelamo.txoka.domain.profile.TextSize
+import es.igarciadelamo.txoka.domain.received.ReceivedContact
+import es.igarciadelamo.txoka.ui.library.LibraryCard
+import es.igarciadelamo.txoka.ui.library.libraryProfile
 import es.igarciadelamo.txoka.ui.profile.ScaledCardPreview
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
 import org.junit.Assert.assertEquals
@@ -42,7 +45,8 @@ class CardProportionsTest {
     val compose = createComposeRule()
 
     private val black = RgbColor(0, 0, 0)
-    private val card = Profile(
+    private val card = ReceivedContact(
+        id = 1,
         name = "Luna Ruiz",
         phone = "660 112 233",
         email = "luna@example.com",
@@ -57,7 +61,7 @@ class CardProportionsTest {
         compose.setContent {
             TxokaTheme {
                 Box(Modifier.fillMaxSize()) {
-                    ContactCard(card.copy(card = palette), Modifier.testTag("face"), motion = CardMotion())
+                    ContactCard(card.libraryProfile().copy(card = palette), Modifier.testTag("face"), paused = true)
                 }
             }
         }
@@ -86,7 +90,8 @@ class CardProportionsTest {
     fun authoredNameAndContactGlyphsScaleWithTheCardAcrossViews() {
         var entry by mutableStateOf(Entry.Viewer)
         val style = CardAppearance(background = CardBackground.FLAT)
-        val profile = card.copy(card = card.card.copy(appearance = style))
+        val styled = card.copy(card = card.card.copy(appearance = style))
+        val profile = styled.libraryProfile()
         compose.setContent {
             TxokaTheme {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -95,8 +100,13 @@ class CardProportionsTest {
                     val width = if (entry == Entry.Viewer) large else large * .60f
                     Box(Modifier.width(width).testTag("face")) {
                         when (entry) {
-                            Entry.Viewer -> ContactCard(profile, motion = CardMotion())
+                            Entry.Viewer -> ContactCard(profile, motion = CardMotion(), paused = true)
                             Entry.Editor -> ScaledCardPreview(profile, CardMotion(), maxHeight = availableHeight)
+                            Entry.Library -> LibraryCard(
+                                styled,
+                                Modifier.height(width / PHYSICAL_CARD_RATIO),
+                                paused = true,
+                            )
                         }
                     }
                 }
@@ -106,23 +116,25 @@ class CardProportionsTest {
         val name = inkHeight(card.name)
         val number = requireNotNull(card.phone)
         val phone = inkHeight(number)
-        compose.runOnIdle { entry = Entry.Editor }
-        val small = frame()
-        val scale = small.width / large.width
-        assertEquals(.60f, scale, .01f)
-        assertEquals("Editor name ink", name * scale, inkHeight(card.name).toFloat(), 2f)
-        assertEquals("Editor data ink", phone * scale, inkHeight(number).toFloat(), 2f)
+        for (view in listOf(Entry.Editor, Entry.Library)) {
+            compose.runOnIdle { entry = view }
+            val small = frame()
+            val scale = small.width / large.width
+            assertEquals(.60f, scale, .01f)
+            assertEquals("$view name ink", name * scale, inkHeight(card.name).toFloat(), 2f)
+            assertEquals("$view data ink", phone * scale, inkHeight(number).toFloat(), 2f)
+        }
     }
 
     @Test
     fun systemFontScalePreservesTheAuthoredNameAndDataProportions() {
         var fontScale by mutableStateOf(1f)
         val style = CardAppearance(background = CardBackground.FLAT)
-        val profile = card.copy(card = card.card.copy(appearance = style))
+        val profile = card.copy(card = card.card.copy(appearance = style)).libraryProfile()
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 TxokaTheme {
-                    ContactCard(profile, Modifier.testTag("face"), motion = CardMotion())
+                    ContactCard(profile, Modifier.testTag("face"), motion = CardMotion(), paused = true)
                 }
             }
         }
@@ -147,5 +159,5 @@ class CardProportionsTest {
         return ink.last() - ink.first() + 1
     }
 
-    private enum class Entry { Viewer, Editor }
+    private enum class Entry { Viewer, Editor, Library }
 }

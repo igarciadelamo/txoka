@@ -56,7 +56,9 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
 
 ### Received contacts
 
-- Searchable library grouped into Today and Earlier.
+- Cover Flow is the default view; category shelves provide an overview, and the list keeps Today
+  and Earlier grouping. Search, favourites and category filters apply to every view. Recent orders
+  cards by received time.
 - Detail view with the sender's card, the date, call and email actions, a note and delete.
 - LinkedIn and Instagram handles, when present, open the profile in the browser or the installed
   app. No permission is needed: the link leaves the app and Txoka never fetches anything.
@@ -66,19 +68,29 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   (digits only), a lowercased email or a bare social handle identifies it, the sender's fields win,
   the date moves the contact to the top and the local note is kept. Cards that only share a name are
   kept separately.
-- Received cards keep the sender's colours and complete recognised appearance. The received
-  library remains a searchable list; category organisation and Cover Flow are later features.
+- Received cards keep the sender's colours and complete recognised appearance. Only the centered,
+  uncovered Cover Flow card responds to live motion; neighbour cards and shelf thumbnails are static.
+- Categories have a name, icon and flat or two-colour background. The organizer orders categories
+  and cards, moves cards between categories and toggles favourites. Drag handles have accessible
+  button alternatives. Deleting a category moves its cards to Uncategorized.
+- Cover Flow follows the selected contact ID when filtering or reordering changes pager indices.
+  Expanded selection and category drafts survive rotation.
+- Empty library snapshots and deletes contacts in one Room transaction. Undo restores the original
+  IDs in one batch, retaining names, notes, timestamps, appearance and private organisation. New
+  arrivals stay in the library. Contact and metadata retries are tracked separately, so a failed
+  metadata restore does not insert contacts twice.
 
 ### Privacy and storage
 
 - Local-first: no backend, no account and no `INTERNET` permission. The app itself never uploads
   anything.
-- The profile and the sharing preferences live in DataStore; received contacts and their notes live
-  in a local Room database.
+- The profile and sharing preferences live in DataStore; received contacts and notes live in Room.
+  The separate `library_organization` DataStore contains private categories, assignments, card and
+  category order, favourites and view mode. None of that metadata enters profiles, STYLE or NFC.
 - Room version 3 adds a nullable `appearance` column. The explicit 2→3 migration preserves
   contacts, IDs, dates and notes; older cards keep a null style. The 1→2 migration remains available.
   The single profile's existing DataStore keys remain compatible and gain the encoded appearance.
-- Both stay in the user's own Google backup, so a reinstall or a new phone restores the library.
+- These local stores stay in the user's own Google backup, so a reinstall or a new phone restores the library.
   That copy belongs to the device's account, not to Txoka.
 - The full wording, including the backup caveat, is in `docs/privacy-policy.md`. It is published
   with GitHub Pages at <https://igarciadelamo.github.io/txoka/privacy/>, the public URL that Play
@@ -121,6 +133,26 @@ extra roles (hairline, accent-soft, success, warning) exposed through `MaterialT
 pieces are `ContactCard` (hero and preview layouts), `TxokaField`, `Eyebrow`, `TxokaAppBar` and the
 shared buttons, so screens do not invent their own paddings.
 
+### Card stages and library layout
+
+The library, received detail and expanded viewer draw one card face with a short reflection.
+`ReflectedCard` records the live face and replays its pixels below it; the reflection creates no
+second card, sensor listener or accessibility target. The measured stage reserves equal space
+above and below the face, using the lower space for the reflection. The hub remains plain, with
+edit and expand actions above the face.
+
+Category colours span the stage horizontally and darken into the floor. The same left and right
+hues remain visible under a 92% black overlay; flat categories retain one hue at both ends.
+Cover Flow interpolates both colours during swipes. Shelf labels continue over the same dark
+tinted floor. An expanded library card inherits its category colours; other reflected viewers
+use the card palette.
+
+Landscape library controls use a side rail. Neighbour cards and reflections are clipped to the
+carousel area. The viewer maximises the face height at the physical ratio, keeps its controls
+outside the reflected stage, hides system bars in landscape and restores their previous state
+on dismissal. Reduced-motion settings disable animated paging; covered and off-centre cards
+keep static motion.
+
 There is a single splash: the Android one. It shows the brand mark over the brand indigo and, on
 Android 12 and newer, the wordmark as a branding image at the bottom. Nothing else is drawn on top,
 so no second splash appears.
@@ -143,7 +175,7 @@ app/src/main/java/es/igarciadelamo/txoka
 
 ```
 ┌───────────────────────────── Compose UI ─────────────────────────────┐
-│ ShareScreen · ProfileEditor · Settings · Received list/detail        │
+│ ShareScreen · ProfileEditor · Settings · Library/detail              │
 │ ReceiveConfirm (overlay)                                             │
 └───────────────▲───────────────────────────────────▲──────────────────┘
                 │ StateFlow                          │ events
@@ -186,6 +218,10 @@ the queue, shows the first card and offers the next once it is accepted or disca
 
 **Storing.** `RoomReceivedContactRepository` maps entities to domain objects, finds the contact a
 card belongs to by its keys and persists the sender's colours and encoded appearance with the contact.
+`LibraryOrganizationRepository` stores private organisation independently. Its versioned codec
+bounds document size, nesting, categories and contact references, and cleans invalid or orphaned
+metadata. Updates are atomic within DataStore. This library stage leaves Room at version 3 and
+adds no appearance fields or wire-format changes.
 
 ## Protocol
 
@@ -275,6 +311,8 @@ while the unlock setting is on).
   separately.
 - **No contact write permission.** *Add to contacts* opens the system editor prefilled with
   `ContactsContract.Intents.Insert`, so the app never requests `WRITE_CONTACTS`.
+- **Organisation stays private.** Categories, favourites and order refer to received-contact IDs
+  in a separate store. They describe the local collection and never alter the sender's card.
 - **Notes stay local.** Notes are plain text in the app database. The schema is exported to
   `app/schemas/` and committed, so every version bump must ship a `Migration`; release builds have
   no destructive fallback.

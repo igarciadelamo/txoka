@@ -18,14 +18,27 @@ All notable changes to Txoka are recorded here. The format follows
   notice; their creation and rendering arrive in later changes.
 - Room 3 appearance storage and an explicit 2→3 migration preserving received cards and notes.
 - Preview fixtures that select only the rendering capabilities compiled into this stage.
+- A private library with Cover Flow, category shelves and list modes, search/category/favourites
+  filters, recent ordering, editable category names/icons/colours and category/card ordering.
+- Independent DataStore persistence for library organisation, with no Room schema change.
+- Reflected library and expanded-card stages with dark floors that retain both category hues,
+  equal space above and below the face, and landscape controls outside the card area.
 
 ### Changed
 
 - The complete styled NDEF message is checked against the existing 768-byte cap before Save.
   Over-budget cards remain unsaved; no contact or appearance data is silently removed.
 
-The app still has one personal card, the searchable received list and NFC-only sharing.
-Library organisation, mosaics, QR, effects and Work/Leisure cards are separate follow-up changes.
+### Fixed
+
+- Whole-library clear snapshots and deletes contacts transactionally; Undo restores an atomic
+  batch with original IDs, retains new arrivals and retries private metadata without duplicating cards.
+- Category filtering and contact reordering keep Cover Flow selection and its actions consistent.
+- Landscape neighbour cards and reflections stay inside the carousel, and the viewer restores
+  system bars when dismissed. The hub card remains on the plain screen background.
+
+The app still has one personal card and NFC-only sharing. Mosaics, QR, elemental effects and
+Work/Leisure cards are separate follow-up changes.
 
 ## [1.1.0] - 2026-11-30
 
