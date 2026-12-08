@@ -10,6 +10,7 @@ The app links or bundles the following third-party components:
 | Kotlin, kotlinx.coroutines, kotlinx.serialization | Apache-2.0 |
 | Okio | Apache-2.0 |
 | Dagger Hilt, Jakarta Dependency Injection, javax.inject | Apache-2.0 |
+| NFC Kit (`nfc-test`, debug builds only) | Apache-2.0 |
 | libphonenumber | Apache-2.0 |
 | Manrope font | SIL Open Font License 1.1 |
 

@@ -107,6 +107,8 @@ The debug build carries NFC Kit `nfc-test:0.4.0` from JitPack. The repository is
 `settings.gradle.kts` to `com.github.igarciadelamo.nfc-kit`, the version lives in the catalog and the
 dependency is `debugImplementation`, so release and preview APKs contain no
 `es.igarciadelamo.nfctest` classes. NFC Kit fabricates an NFC-A/NDEF tag inside the app process.
+The preview APK keeps the Settings receive simulator; debug builds use this harness instead, and
+release hides both.
 
 What it covers:
 
@@ -150,8 +152,9 @@ For a running app, drop `--cold` and pass a mode (`foreground`, `implicit` or `a
 
 ### Release APK check
 
-`nfc-test` must never reach release or preview. After `./gradlew :app:assembleRelease`, inspect the
-APK; the integration intentionally has no Gradle guard task:
+`nfc-test` must never reach release or preview. `:app:verifyReleaseHasNoNfcTest` runs as part of
+`check` and the CI job, and fails when an `es/igarciadelamo/nfctest` reference appears in the release
+APK or merged manifest. To inspect a build by hand:
 
 ```sh
 set -e

@@ -1,8 +1,10 @@
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
+import java.util.zip.ZipFile
 import javax.inject.Inject
 
 // Release signing lives outside the repository: create `keystore.properties` at the project root
@@ -64,6 +66,74 @@ abstract class GeneratePreviewSamplesTask : DefaultTask() {
     }
 }
 
+abstract class VerifyReleaseHasNoNfcTestTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val releaseApks: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mergedManifests: ConfigurableFileCollection
+
+    @TaskAction
+    fun verify() {
+        val forbiddenClasses = listOf(
+            "Les/igarciadelamo/nfctest/NfcTestReceiver;",
+            "Les/igarciadelamo/nfctest/NfcTestInitProvider;",
+            "Les/igarciadelamo/nfctest/NfcTestLaunchActivity;",
+            "Les/igarciadelamo/nfctest/NfcTestRuntime;",
+            "Les/igarciadelamo/nfctest/NfcKit;",
+            "Les/igarciadelamo/nfctest/TagFactory;",
+        )
+        val forbiddenManifest = listOf(
+            "NfcTestReceiver",
+            "NfcTestInitProvider",
+            "NfcTestLaunchActivity",
+            "nfctest-init",
+        )
+        val failures = mutableListOf<String>()
+
+        val manifests = mergedManifests.files.filter { it.isFile }
+        if (manifests.isEmpty()) {
+            failures += "no merged release manifest found under build/intermediates"
+        }
+        manifests.forEach { manifest ->
+            val text = manifest.readText()
+            forbiddenManifest.filter { text.contains(it) }.forEach {
+                failures += "${manifest.path} contains \"$it\""
+            }
+        }
+
+        val apks = releaseApks.files.filter { it.isFile && it.extension == "apk" }
+        if (apks.isEmpty()) {
+            failures += "release APK not found; did assembleRelease run?"
+        }
+        apks.forEach { apk ->
+            val dexText = ZipFile(apk).use { zip ->
+                zip.entries().asSequence()
+                    .filter { it.name.startsWith("classes") && it.name.endsWith(".dex") }
+                    .joinToString(separator = "") { entry ->
+                        zip.getInputStream(entry).use { input -> String(input.readBytes(), Charsets.ISO_8859_1) }
+                    }
+            }
+            forbiddenClasses.filter { dexText.contains(it) }.forEach {
+                failures += "${apk.name} dex contains \"$it\""
+            }
+        }
+
+        if (failures.isNotEmpty()) {
+            throw GradleException(
+                "Release build contains debug-only nfc-test artifacts:\n" +
+                    failures.joinToString("\n") { " - $it" },
+            )
+        }
+        logger.lifecycle(
+            "verifyReleaseHasNoNfcTest: release APK(s) (${apks.joinToString { it.name }}) and " +
+                "${manifests.size} merged manifest(s) are clean",
+        )
+    }
+}
+
 val generatePreviewSamples = tasks.register<GeneratePreviewSamplesTask>("generatePreviewSamples") {
     sourceDirectory.set(layout.projectDirectory.dir("src/main/java"))
     schemaDirectory.set(layout.projectDirectory.dir("schemas/es.igarciadelamo.txoka.data.received.TxokaDatabase"))
@@ -101,7 +171,7 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("boolean", "ENABLE_RECEIVE_SIMULATOR", "true")
+            buildConfigField("boolean", "ENABLE_RECEIVE_SIMULATOR", "false")
         }
         release {
             signingConfig = signingConfigs.findByName("release")
@@ -259,4 +329,30 @@ detekt {
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
     jvmTarget = JavaVersion.VERSION_11.toString()
+}
+
+val verifyReleaseHasNoNfcTest = tasks.register<VerifyReleaseHasNoNfcTestTask>("verifyReleaseHasNoNfcTest") {
+    group = "verification"
+    description = "Fails if the debug-only nfc-test module leaks into the release APK."
+    dependsOn("assembleRelease")
+    releaseApks.from(
+        fileTree(layout.buildDirectory.dir("outputs/apk/release")) {
+            include("**/*.apk")
+        },
+    )
+    mergedManifests.from(
+        fileTree(layout.buildDirectory.dir("intermediates/merged_manifest/release")) {
+            include("**/AndroidManifest.xml")
+        },
+        fileTree(layout.buildDirectory.dir("intermediates/merged_manifests/release")) {
+            include("**/AndroidManifest.xml")
+        },
+        fileTree(layout.buildDirectory.dir("intermediates/packaged_manifests/release")) {
+            include("**/AndroidManifest.xml")
+        },
+    )
+}
+
+tasks.named("check") {
+    dependsOn(verifyReleaseHasNoNfcTest)
 }
