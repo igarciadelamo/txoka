@@ -20,6 +20,7 @@ ktlint = "14.2.0"
 libphonenumber = "9.0.42"
 lifecycle = "2.11.0"
 navigation = "2.10.2"
+nfcKit = "0.4.0"
 room = "2.8.5"
 turbine = "1.2.1"
 
@@ -54,6 +55,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 libphonenumber = { group = "com.googlecode.libphonenumber", name = "libphonenumber", version.ref = "libphonenumber" }
+nfc-test = { group = "com.github.igarciadelamo.nfc-kit", name = "nfc-test", version.ref = "nfcKit" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 

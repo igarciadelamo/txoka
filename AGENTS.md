@@ -183,8 +183,9 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 
 ## Emulator and manual verification
 
-- Emulator: `Pixel_9` API 37, no NFC hardware. Use the debug-only Settings row
-  "Simulate an incoming card" for receive flows.
+- Emulator: `Pixel_9` API 37, no NFC radio. Debug builds use NFC Kit
+  (`NfcKitReceiveFlowTest`, `scripts/nfc-tap.sh --cold`) for the intent and cold-start receive paths;
+  the reader-mode path still needs hardware. See `TESTING.md`.
 - Never claim NFC works from emulator testing.
 - Helpers:
 
@@ -205,6 +206,9 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - Room 2.6.1 fails under KSP1 with "unexpected jvm signature V". Room 2.8.5 is pinned.
 - `kotlinx-serialization-json` (1.12.0) and the Kotlin compiler (2.4.21) are bumped together.
 - `connectedDebugAndroidTest` uninstalls the app and clears its data; reinstall afterwards.
+- `nfc-test:0.4.0` is debug-only (`debugImplementation`, JitPack scoped to
+  `com.github.igarciadelamo.nfc-kit`). After `assembleRelease`, check the APK for
+  `es/igarciadelamo/nfctest`; there is no Gradle guard task.
 - `gh` is not installed and there are no GitHub API credentials. You can push branches but not
   open PRs. Push and give the user:
   `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`
