@@ -71,6 +71,8 @@ the way it does are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
   SIM region, then the network, then the device locale and finally Spain.
 - No sync and no export: notes are plain text, one per contact.
 - Sharing as a vCard file or a QR code is not implemented; the card travels over NFC only.
+- NFC Kit can inject the intent receive path on an emulator, but not HCE, reader-mode
+  `Ndef.connect()` or phone-to-phone exchange.
 
 ## How it was built
 
@@ -80,8 +82,10 @@ per change, no self-merged pull requests, and build, tests, detekt and ktlint be
 The first working version took 43 pull requests; fixing what the phone tests found brought it to
 51.
 
-The emulator has no NFC, so the card exchange was debugged by hand on two phones. The results are
-in [`NFC_DEVICE_TEST_PLAN.md`](NFC_DEVICE_TEST_PLAN.md).
+The emulator has no NFC radio, so the card exchange was debugged by hand on two phones; the results
+are in [`NFC_DEVICE_TEST_PLAN.md`](NFC_DEVICE_TEST_PLAN.md). Debug builds can inject a fake tag with
+[NFC Kit](https://github.com/igarciadelamo/nfc-kit) to exercise the intent and cold-start receive
+paths without hardware; see [`TESTING.md`](TESTING.md#nfc-without-hardware-debug-builds-only).
 
 ## Licence
 

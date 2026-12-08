@@ -101,6 +101,74 @@ adb shell am instrument -w \
 Sharing and receiving need two physical phones. [`NFC_DEVICE_TEST_PLAN.md`](NFC_DEVICE_TEST_PLAN.md)
 is the checklist for them, with setup, the 30 cases and the results table to fill in.
 
+## NFC without hardware (debug builds only)
+
+The debug build carries NFC Kit `nfc-test:0.4.0` from JitPack. The repository is scoped in
+`settings.gradle.kts` to `com.github.igarciadelamo.nfc-kit`, the version lives in the catalog and the
+dependency is `debugImplementation`, so release and preview APKs contain no
+`es.igarciadelamo.nfctest` classes. NFC Kit fabricates an NFC-A/NDEF tag inside the app process.
+
+What it covers:
+
+- `foreground` and `implicit` intent delivery, including the NDEF decode into `IncomingCards`;
+- the cold-start trampoline (`--cold`), which launches `MainActivity` with the NFC intent;
+- the invalid-payload path (`IncomingCards.reportInvalid()`).
+
+What it does not cover:
+
+- HCE and phone-to-phone exchange: NFC Kit has no card emulation, so Send still needs two phones;
+- Txoka's reader-mode path (`NfcReader` calls `Ndef.connect()`): a fabricated tag has no `INfcTag`,
+  so it is discovery-only; keep verifying that path on hardware;
+- foreground-dispatch registration: `foreground` proves the Activity handles the intent, not that
+  `enableForegroundDispatch` was called.
+
+`NfcKitReceiveFlowTest` builds the vCard with `VCardSerializer.encode`, wraps it in a `text/vcard`
+record plus the AAR and checks the confirmation screen or the rejection snackbar:
+
+```sh
+./gradlew :app:installDebug :app:installDebugAndroidTest
+adb shell am instrument -w \
+  -e class es.igarciadelamo.txoka.nfc.NfcKitReceiveFlowTest \
+  es.igarciadelamo.txoka.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The fixtures are `app/src/androidTest/resources/nfc/txoka-card.json` and `txoka-invalid.json`. The
+cold-start check uses NFC Kit's own script, not a vendored copy:
+
+```sh
+NFC_KIT=/path/to/nfc-kit
+"$NFC_KIT/scripts/nfc-tap.sh" --cold es.igarciadelamo.txoka \
+  app/src/androidTest/resources/nfc/txoka-card.json
+```
+
+For a running app, drop `--cold` and pass a mode (`foreground`, `implicit` or `auto`):
+
+```sh
+"$NFC_KIT/scripts/nfc-tap.sh" es.igarciadelamo.txoka \
+  app/src/androidTest/resources/nfc/txoka-card.json foreground
+```
+
+### Release APK check
+
+`nfc-test` must never reach release or preview. After `./gradlew :app:assembleRelease`, inspect the
+APK; the integration intentionally has no Gradle guard task:
+
+```sh
+set -e
+APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
+test -n "$APK"
+if unzip -l "$APK" | grep -qi nfctest; then echo "nfctest entry found"; exit 1; fi
+TMP=$(mktemp -d)
+unzip -o "$APK" 'classes*.dex' -d "$TMP"
+if grep -a -q 'es/igarciadelamo/nfctest' "$TMP"/classes*.dex; then echo "nfctest class found"; exit 1; fi
+rm -rf "$TMP"
+echo "release APK is clean"
+```
+
+The merged release manifest must also stay free of `NfcTestReceiver`, `NfcTestLaunchActivity` and
+`nfctest-init`. The same check applies to `:app:assemblePreview` (the APK is under
+`app/build/outputs/apk/preview`).
+
 ## Store kit
 
 `store/` holds what Play Console asks for: the 512 px icon, the feature graphic, the phone
