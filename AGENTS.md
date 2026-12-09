@@ -22,8 +22,8 @@ cards received. It is local-first: no backend, no account and no `INTERNET` perm
 2. Do not invent Android/NFC behaviour. Anything that needs real hardware must be verified on a
    device before it is claimed as working.
 3. One branch per feature/fix. Never commit directly to `main` and never merge PRs yourself.
-4. Commit author must be the project owner. Use the identity already in the history:
-   `git -c user.name="Isidro Garcia" -c user.email="$(git log -1 --format=%ae)" commit ...`
+4. Commit as the repository's existing author. Reuse the identity already in the history:
+   `git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit ...`
 5. Code, comments, commit messages, README and this file are in English. UI strings are Spanish
    and English (`values/` + `values-es/`).
 6. Minimise comments; prefer clear identifiers. Use Conventional Commits (`feat:`, `fix:`,
@@ -199,8 +199,8 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - `nfc-test:0.4.0` is debug-only (`debugImplementation`, JitPack scoped to
   `com.github.igarciadelamo.nfc-kit`). `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and
   fails if `es/igarciadelamo/nfctest` reaches the release APK or manifest.
-- `gh` is installed and authenticated as the project owner. Push the branch, open the PR with
-  `gh pr create` and never merge it.
+- `gh` is installed and authenticated. Push the branch, open the PR with `gh pr create` and never
+  merge it.
 - Detekt limits functions to 80 lines and flags magic numbers outside `@Composable`/`@Preview`.
   Ktlint wants single-expression bodies on one line when they fit (120 columns max).
 - Disabling an HCE service component survives reinstalls, so `TxokaApplication` re-enables
