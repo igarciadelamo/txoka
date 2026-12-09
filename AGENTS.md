@@ -16,26 +16,14 @@ cards received. It is local-first: no backend, no account and no `INTERNET` perm
   `app/schemas/` and committed, and every version bump must ship a real `Migration` (release builds
   have no destructive fallback).
 
-## Current status (November 2026)
-
-`main` is green. Milestones 0–6 and the polish phase are merged.
-
-- Unified app bar, hub/card actions, accessibility pass, string audit and licensing are done.
-- JVM unit tests + instrumented tests (DAO + migration), all green on the emulator. The old
-  `NoSuchMethodError runBlockingK` was a version split: `kotlinx-coroutines-test` came in at
-  1.11.0 while the app runtime resolved `kotlinx-coroutines-core` 1.9.0 (Room's BOM), and AGP's
-  consistent resolution pushed the app version into the test APK. `kotlinx-coroutines-core` is
-  now declared explicitly at the catalog version.
-- Remaining backlog: optional vCard/QR sharing fallback and SAF export/import.
-
 ## Non-negotiable rules
 
 1. Do not add `INTERNET` or any new permission without asking the user first.
 2. Do not invent Android/NFC behaviour. Anything that needs real hardware must be verified on a
    device before it is claimed as working.
 3. One branch per feature/fix. Never commit directly to `main` and never merge PRs yourself.
-4. Commit author must be the project owner. Use the identity already in the history:
-   `git -c user.name="Isidro Garcia" -c user.email="$(git log -1 --format=%ae)" commit ...`
+4. Commit as the repository's existing author. Reuse the identity already in the history:
+   `git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit ...`
 5. Code, comments, commit messages, README and this file are in English. UI strings are Spanish
    and English (`values/` + `values-es/`).
 6. Minimise comments; prefer clear identifiers. Use Conventional Commits (`feat:`, `fix:`,
@@ -204,14 +192,15 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 
 - Gradle is pinned to JDK 21. Detekt 1.23.8 breaks on JDK 25; always export `JAVA_HOME`.
 - Room 2.6.1 fails under KSP1 with "unexpected jvm signature V". Room 2.8.5 is pinned.
+- `kotlinx-coroutines-core` is declared explicitly at the catalog version. If Room's BOM resolves
+  the runtime below `kotlinx-coroutines-test`, `runTest` fails with `NoSuchMethodError runBlockingK`.
 - `kotlinx-serialization-json` (1.12.0) and the Kotlin compiler (2.4.21) are bumped together.
 - `connectedDebugAndroidTest` uninstalls the app and clears its data; reinstall afterwards.
 - `nfc-test:0.4.0` is debug-only (`debugImplementation`, JitPack scoped to
   `com.github.igarciadelamo.nfc-kit`). `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and
   fails if `es/igarciadelamo/nfctest` reaches the release APK or manifest.
-- `gh` is not installed and there are no GitHub API credentials. You can push branches but not
-  open PRs. Push and give the user:
-  `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`
+- `gh` is installed and authenticated. Push the branch, open the PR with `gh pr create` and never
+  merge it.
 - Detekt limits functions to 80 lines and flags magic numbers outside `@Composable`/`@Preview`.
   Ktlint wants single-expression bodies on one line when they fit (120 columns max).
 - Disabling an HCE service component survives reinstalls, so `TxokaApplication` re-enables
@@ -224,18 +213,3 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - Do not commit `local.properties`, `keystore.properties`, keystores or build outputs. Release
   signing reads `keystore.properties` from the project root; without it the APK stays unsigned.
 
-## Roadmap
-
-1. 1.0 ships what is already built plus bug fixes and small improvements. Blocking work is release
-   signing and publication.
-2. Post-1.0: optional sharing fallback (export the card as a vCard file or QR code, without
-   `INTERNET`) and SAF export/import of the received library.
-
-## Workflow checklist
-
-1. `git switch main && git pull --ff-only`.
-2. Create a branch: `feat/...`, `fix/...`, `chore/...`.
-3. Implement end to end, with tests where testable.
-4. Run `./gradlew :app:assembleDebug :app:testDebugUnitTest detekt ktlintCheck`.
-5. Commit with a Conventional Commit and the required author.
-6. Push the branch and send the user the compare/PR link. Do not merge.
