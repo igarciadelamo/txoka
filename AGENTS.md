@@ -207,8 +207,8 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - `kotlinx-serialization-json` (1.12.0) and the Kotlin compiler (2.4.21) are bumped together.
 - `connectedDebugAndroidTest` uninstalls the app and clears its data; reinstall afterwards.
 - `nfc-test:0.4.0` is debug-only (`debugImplementation`, JitPack scoped to
-  `com.github.igarciadelamo.nfc-kit`). After `assembleRelease`, check the APK for
-  `es/igarciadelamo/nfctest`; there is no Gradle guard task.
+  `com.github.igarciadelamo.nfc-kit`). `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and
+  fails if `es/igarciadelamo/nfctest` reaches the release APK or manifest.
 - `gh` is not installed and there are no GitHub API credentials. You can push branches but not
   open PRs. Push and give the user:
   `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`
