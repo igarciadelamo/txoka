@@ -199,9 +199,8 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
 - `nfc-test:0.4.0` is debug-only (`debugImplementation`, JitPack scoped to
   `com.github.igarciadelamo.nfc-kit`). `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and
   fails if `es/igarciadelamo/nfctest` reaches the release APK or manifest.
-- `gh` is not installed and there are no GitHub API credentials. You can push branches but not
-  open PRs. Push and give the user:
-  `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`
+- `gh` is installed and authenticated as the project owner. Push the branch, open the PR with
+  `gh pr create` and never merge it.
 - Detekt limits functions to 80 lines and flags magic numbers outside `@Composable`/`@Preview`.
   Ktlint wants single-expression bodies on one line when they fit (120 columns max).
 - Disabling an HCE service component survives reinstalls, so `TxokaApplication` re-enables
