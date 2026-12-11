@@ -103,29 +103,34 @@ is the checklist for them, with setup, the 30 cases and the results table to fil
 
 ## NFC without hardware (debug builds only)
 
-The debug build carries NFC Kit `nfc-test:0.4.0` from JitPack. The repository is scoped in
-`settings.gradle.kts` to `com.github.igarciadelamo.nfc-kit`, the version lives in the catalog and the
-dependency is `debugImplementation`, so release and preview APKs contain no
-`es.igarciadelamo.nfctest` classes. NFC Kit fabricates an NFC-A/NDEF tag inside the app process.
-The preview APK keeps the Settings receive simulator; debug builds use this harness instead, and
-release hides both.
+The app uses NFC Kit 0.5.0 from JitPack: `nfc-reader` is an `implementation` dependency and
+`nfc-test` is `debugImplementation`. The repository is scoped in `settings.gradle.kts` to
+`com.github.igarciadelamo.nfc-kit`, the version lives in the catalog, and release and preview APKs
+contain no `es.igarciadelamo.nfctest` classes. NFC Kit fabricates an NFC-A/NDEF tag inside the app
+process. The preview APK keeps the Settings receive simulator; debug builds use this harness
+instead, and release hides both.
 
 What it covers:
 
 - `foreground` and `implicit` intent delivery, including the NDEF decode into `IncomingCards`;
+- the reader-mode callback through `NfcReaders` using `TagBehavior.NDEF_READ`, including
+  `Ndef.connect()` and the NDEF read, on API 26, 30, 34, 35 and 36;
 - the cold-start trampoline (`--cold`), which launches `MainActivity` with the NFC intent;
 - the invalid-payload path (`IncomingCards.reportInvalid()`).
 
 What it does not cover:
 
 - HCE and phone-to-phone exchange: NFC Kit has no card emulation, so Send still needs two phones;
-- Txoka's reader-mode path (`NfcReader` calls `Ndef.connect()`): a fabricated tag has no `INfcTag`,
-  so it is discovery-only; keep verifying that path on hardware;
+- real NFC radio behaviour, vendor reader-mode quirks and OEM hidden-API differences: the reader
+  test is simulated, so keep verifying those on hardware;
+- API 37: NFC Kit 0.5.0 only allows simulated reads on API 26, 30, 34, 35 and 36; the reader test
+  skips elsewhere;
 - foreground-dispatch registration: `foreground` proves the Activity handles the intent, not that
   `enableForegroundDispatch` was called.
 
 `NfcKitReceiveFlowTest` builds the vCard with `VCardSerializer.encode`, wraps it in a `text/vcard`
-record plus the AAR and checks the confirmation screen or the rejection snackbar:
+record plus the AAR and checks the confirmation screen or the rejection snackbar. It also switches
+the hub to Receive and injects through the reader callback with `TagBehavior.NDEF_READ`:
 
 ```sh
 ./gradlew :app:installDebug :app:installDebugAndroidTest

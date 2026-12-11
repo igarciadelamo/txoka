@@ -302,6 +302,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.libphonenumber)
+    implementation(libs.nfc.reader)
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
 
