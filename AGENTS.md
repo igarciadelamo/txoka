@@ -196,9 +196,11 @@ protocol and the accessibility rules, and `TESTING.md` the build, signing and te
   the runtime below `kotlinx-coroutines-test`, `runTest` fails with `NoSuchMethodError runBlockingK`.
 - `kotlinx-serialization-json` (1.12.0) and the Kotlin compiler (2.4.21) are bumped together.
 - `connectedDebugAndroidTest` uninstalls the app and clears its data; reinstall afterwards.
-- `nfc-test:0.4.0` is debug-only (`debugImplementation`, JitPack scoped to
-  `com.github.igarciadelamo.nfc-kit`). `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and
-  fails if `es/igarciadelamo/nfctest` reaches the release APK or manifest.
+- NFC Kit 0.5.1: `nfc-reader` is an `implementation` dependency and `nfc-test` is debug-only
+  (`debugImplementation`, JitPack scoped to `com.github.igarciadelamo.nfc-kit`).
+  `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and fails if `es/igarciadelamo/nfctest`
+  reaches the release APK or manifest. Simulated reader-mode reads support API 26, 30, 34, 35, 36
+  and 37.
 - `gh` is installed and authenticated. Push the branch, open the PR with `gh pr create` and never
   merge it.
 - Detekt limits functions to 80 lines and flags magic numbers outside `@Composable`/`@Preview`.

@@ -46,8 +46,10 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   discard. An identical card already waiting is ignored, so a repeated tap does not stack it.
 - The `NDEF_DISCOVERED` intent filter also handles a tag while Txoka is not in the foreground.
 - Debug builds include NFC Kit's `nfc-test`, which injects a fake NFC-A/NDEF tag through the intent
-  path and a cold-start trampoline. It is debug-only, never in release or preview, and it cannot
-  emulate HCE or serve `Ndef.connect()`, so the production reader path stays a hardware check.
+  path, a cold-start trampoline and the reader-mode callback. `nfc-reader` routes reader mode
+  through `NfcReaders`, so the same production callback can consume a simulated
+  `Ndef.connect()`/read on API 26, 30, 34, 35, 36 and 37. It is debug-only, never in release or
+  preview, and it cannot emulate HCE; real radio and vendor behaviour still need hardware.
 
 ### Received contacts
 

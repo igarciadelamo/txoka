@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.igarciadelamo.nfctest.DeliveryMode
 import es.igarciadelamo.nfctest.DeliveryResult
 import es.igarciadelamo.nfctest.NfcKit
+import es.igarciadelamo.nfctest.TagBehavior
 import es.igarciadelamo.nfctest.TagRecord
 import es.igarciadelamo.nfctest.TagSpec
 import es.igarciadelamo.txoka.MainActivity
@@ -32,11 +33,11 @@ import org.junit.runner.RunWith
 import java.util.Base64
 
 /**
- * Exercises the intent receive flow with a fake tag built by NFC Kit.
+ * Exercises the receive flow with fake tags built by NFC Kit.
  *
- * Only `foreground` and `implicit` are covered: Txoka reads tags with the platform reader mode,
- * which needs `Ndef.connect()`; an NFC Kit tag is discovery-only and cannot serve NDEF I/O.
- * HCE and phone-to-phone exchange are also out of reach for the same reason.
+ * `foreground` and `implicit` cover intent delivery. `reader` opts into NFC Kit 0.5.1's simulated
+ * `Ndef.connect()` and drives the same reader-mode callback as a real tag. HCE and phone-to-phone
+ * exchange are still out of reach.
  */
 @RunWith(AndroidJUnit4::class)
 class NfcKitReceiveFlowTest {
@@ -88,6 +89,15 @@ class NfcKitReceiveFlowTest {
     }
 
     @Test
+    fun readerModeCardOpensConfirmation() {
+        // A fresh install has no card, so the hub starts in Receive and registers reader mode.
+        val result = tapReaderWhenRegistered()
+
+        assertEquals(result.message, DeliveryResult.CODE_DELIVERED, result.code)
+        assertConfirmationShown()
+    }
+
+    @Test
     fun invalidCardIsRejectedWithoutOpeningTheSheet() {
         val invalid = context.getString(R.string.received_invalid_card)
         assertTrue(
@@ -104,6 +114,17 @@ class NfcKitReceiveFlowTest {
         composeRule.onNodeWithText(invalid).assertIsDisplayed()
         composeRule.onAllNodesWithText(context.getString(R.string.action_save_contact)).assertCountEquals(0)
         composeRule.onAllNodesWithText(context.getString(R.string.action_update_contact)).assertCountEquals(0)
+    }
+
+    /** Reader mode is enabled from a coroutine, so retry until the facade reports a registration. */
+    private fun tapReaderWhenRegistered(): DeliveryResult {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        var result = NfcKit.tap(cardSpec(), DeliveryMode.READER, TagBehavior.NDEF_READ)
+        while (result.code == DeliveryResult.CODE_NO_READER && System.currentTimeMillis() < deadline) {
+            Thread.sleep(POLL_MS)
+            result = NfcKit.tap(cardSpec(), DeliveryMode.READER, TagBehavior.NDEF_READ)
+        }
+        return result
     }
 
     private fun assertConfirmationShown() {
@@ -170,6 +191,7 @@ class NfcKitReceiveFlowTest {
     private companion object {
         const val TIMEOUT_MS = 5_000L
         const val SNACKBAR_MS = 6_000L
+        const val POLL_MS = 100L
         val UID = byteArrayOf(0x01, 0x02, 0x03, 0x04)
         const val AAR_DOMAIN = "android.com"
         const val AAR_TYPE = "pkg"
