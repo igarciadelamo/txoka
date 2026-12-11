@@ -71,8 +71,8 @@ the way it does are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
   SIM region, then the network, then the device locale and finally Spain.
 - No sync and no export: notes are plain text, one per contact.
 - Sharing as a vCard file or a QR code is not implemented; the card travels over NFC only.
-- NFC Kit can inject the intent and reader-mode receive paths on an emulator (API 26, 30, 34, 35
-  and 36), but not HCE or phone-to-phone exchange.
+- NFC Kit can inject the intent and reader-mode receive paths on an emulator (API 26, 30, 34, 35,
+  36 and 37), but not HCE or phone-to-phone exchange.
 
 ## How it was built
 

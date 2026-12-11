@@ -2,7 +2,6 @@ package es.igarciadelamo.txoka.nfc
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -27,7 +26,6 @@ import es.igarciadelamo.txoka.domain.protocol.VCardSerializer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +35,7 @@ import java.util.Base64
 /**
  * Exercises the receive flow with fake tags built by NFC Kit.
  *
- * `foreground` and `implicit` cover intent delivery. `reader` opts into NFC Kit 0.5.0's simulated
+ * `foreground` and `implicit` cover intent delivery. `reader` opts into NFC Kit 0.5.1's simulated
  * `Ndef.connect()` and drives the same reader-mode callback as a real tag. HCE and phone-to-phone
  * exchange are still out of reach.
  */
@@ -92,8 +90,6 @@ class NfcKitReceiveFlowTest {
 
     @Test
     fun readerModeCardOpensConfirmation() {
-        assumeTrue("NDEF_READ is unsupported on API ${Build.VERSION.SDK_INT}", Build.VERSION.SDK_INT in READABLE_APIS)
-
         // A fresh install has no card, so the hub starts in Receive and registers reader mode.
         val result = tapReaderWhenRegistered()
 
@@ -197,7 +193,6 @@ class NfcKitReceiveFlowTest {
         const val SNACKBAR_MS = 6_000L
         const val POLL_MS = 100L
         val UID = byteArrayOf(0x01, 0x02, 0x03, 0x04)
-        val READABLE_APIS = setOf(26, 30, 34, 35, 36)
         const val AAR_DOMAIN = "android.com"
         const val AAR_TYPE = "pkg"
         const val CARD_NAME = "Marta Ruiz"
