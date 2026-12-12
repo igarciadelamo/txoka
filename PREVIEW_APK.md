@@ -32,7 +32,7 @@ Removing the label or closing the PR withdraws eligibility. A new head invalidat
 
 A fresh preview seeds eight fictional **received** cards once. Existing cards and edited notes survive an update. Removing samples does not repopulate them. The preview source set creates the fixture from the checked-out Room schema. The tester's outgoing profile and share settings are separate.
 
-In **Settings**, the preview and debug variants expose actions to simulate one incoming card or two queued cards. They exercise the receive confirmation flow without NFC hardware. Release keeps these actions hidden.
+In **Settings**, the preview variant exposes actions to simulate one incoming card or two queued cards. They exercise the receive confirmation flow without NFC hardware. Debug builds use the NFC Kit harness instead; release keeps these actions hidden.
 
 For a physical NFC check, open the intended app on each phone and choose **Send** on one and **Receive** on the other. Preview and official builds share the protocol and HCE AIDs. The Android Application Record still names the official app, so background dispatch may open Txoka. Record physical tests in [the device plan](NFC_DEVICE_TEST_PLAN.md).
 

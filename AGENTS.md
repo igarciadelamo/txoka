@@ -17,32 +17,14 @@ cards received. It is local-first: no backend, no account and no `INTERNET` perm
   `app/schemas/` and committed, and every version bump must ship a real `Migration` (release builds
   have no destructive fallback).
 
-## Current stage (December 2026)
-
-This branch is the first feature in a six-part stack, based on the 1.1 release. Its scope is card
-backgrounds and lettering ([#90](https://github.com/igarciadelamo/txoka/issues/90)).
-
-- Six backgrounds, independent name/contact finishes and sizes, custom colours, two/four-corner
-  palettes, motion/manual controls and the expanded viewer are included.
-- `CardAppearance`, `CardMosaic`, `CardEffect` and the strict V1 codec recognise the complete
-  immutable contract. `CardAppearanceSupport.MOSAICS` and `.EFFECTS` are both `false`. A recognised
-  unavailable layer gets a legacy-colour rendering and an explicit notice; never strip it from
-  the stored or shared model to make rendering easier.
-- There is one personal profile, the existing searchable received list and NFC-only sharing.
-  Save remains blocked above the complete 768-byte NDEF cap. No QR dependencies, camera permission,
-  mosaic assets, effect renderer, private library organisation or personal-card slots belong here.
-- Room 3 adds nullable appearance storage with an explicit 2→3 migration. Keep the 1→2 migration.
-- Build and device results must be recorded for the revision actually tested. Historical combined
-  feature screenshots and test counts are not evidence for this staged branch.
-
 ## Non-negotiable rules
 
 1. Do not add `INTERNET` or any new permission without asking the user first.
 2. Do not invent Android/NFC behaviour. Anything that needs real hardware must be verified on a
    device before it is claimed as working.
 3. One branch per feature/fix. Never commit directly to `main` and never merge PRs yourself.
-4. Commit author must be the project owner. Use the identity already in the history:
-   `git -c user.name="Isidro Garcia" -c user.email="$(git log -1 --format=%ae)" commit ...`
+4. Commit as the repository's existing author. Reuse the identity already in the history:
+   `git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit ...`
 5. Code, comments, commit messages, README and this file are in English. UI strings are Spanish
    and English (`values/` + `values-es/`).
 6. Minimise comments; prefer clear identifiers. Use Conventional Commits (`feat:`, `fix:`,
@@ -208,8 +190,9 @@ the build, signing and test commands.
 
 ## Emulator and manual verification
 
-- Emulator: `Pixel_9` API 37, no NFC hardware. Use the debug-only Settings row
-  "Simulate an incoming card" for receive flows.
+- Emulator: `Pixel_9` API 37, no NFC radio. Debug builds use NFC Kit
+  (`NfcKitReceiveFlowTest`, `scripts/nfc-tap.sh --cold`) for the intent and cold-start receive paths;
+  the reader-mode path still needs hardware. See `TESTING.md`.
 - Never claim NFC works from emulator testing.
 - Helpers:
 
@@ -228,13 +211,17 @@ the build, signing and test commands.
 
 - Gradle is pinned to JDK 21. Detekt 1.23.8 breaks on JDK 25; always export `JAVA_HOME`.
 - Room 2.6.1 fails under KSP1 with "unexpected jvm signature V". Room 2.8.5 is pinned.
+- `kotlinx-coroutines-core` is declared explicitly at the catalog version. If Room's BOM resolves
+  the runtime below `kotlinx-coroutines-test`, `runTest` fails with `NoSuchMethodError runBlockingK`.
 - `kotlinx-serialization-json` (1.12.0) and the Kotlin compiler (2.4.21) are bumped together.
 - `connectedDebugAndroidTest` uninstalls the app and clears its data; reinstall afterwards.
-- Original local-environment note: "`gh` is not installed and there are no GitHub API credentials.
-  You can push branches but not open PRs." Its fallback was to provide the compare URL:
-  `https://github.com/igarciadelamo/txoka/compare/main...<branch>?expand=1`.
-  Check the active environment: connected GitHub tools may now support issue and PR creation.
-  A stacked PR targets its preceding feature branch; do not assume every feature targets `main`.
+- NFC Kit 0.5.1: `nfc-reader` is an `implementation` dependency and `nfc-test` is debug-only
+  (`debugImplementation`, JitPack scoped to `com.github.igarciadelamo.nfc-kit`).
+  `:app:verifyReleaseHasNoNfcTest` runs in `check` and CI and fails if `es/igarciadelamo/nfctest`
+  reaches the release APK or manifest. Simulated reader-mode reads support API 26, 30, 34, 35, 36
+  and 37.
+- `gh` is installed and authenticated. Push the branch, open the PR with `gh pr create` and never
+  merge it.
 - Detekt limits functions to 80 lines and flags magic numbers outside `@Composable`/`@Preview`.
   Ktlint wants single-expression bodies on one line when they fit (120 columns max).
 - Disabling an HCE service component survives reinstalls, so `TxokaApplication` re-enables
@@ -246,24 +233,3 @@ the build, signing and test commands.
   root.
 - Do not commit `local.properties`, `keystore.properties`, keystores or build outputs. Release
   signing reads `keystore.properties` from the project root; without it the APK stays unsigned.
-
-## Roadmap
-
-The approved stack adds working features in this order; later items are not available in this
-branch. Each change keeps the full recognised V1 appearance contract.
-
-1. [#90](https://github.com/igarciadelamo/txoka/issues/90): backgrounds and text (this stage).
-2. [#91](https://github.com/igarciadelamo/txoka/issues/91): private library organisation and Cover Flow.
-3. [#92](https://github.com/igarciadelamo/txoka/issues/92): mosaic creation, assets and rendering.
-4. [#93](https://github.com/igarciadelamo/txoka/issues/93): QR sharing, scanning and import/export.
-5. [#94](https://github.com/igarciadelamo/txoka/issues/94): elemental effects.
-6. [#95](https://github.com/igarciadelamo/txoka/issues/95): separate Work and Leisure personal cards.
-
-## Workflow checklist
-
-1. `git switch main && git pull --ff-only`.
-2. Create a branch: `feat/...`, `fix/...`, `chore/...`.
-3. Implement end to end, with tests where testable.
-4. Run `./gradlew :app:assembleDebug :app:testDebugUnitTest detekt ktlintCheck`.
-5. Commit with a Conventional Commit and the required author.
-6. Push the branch and send the user the compare/PR link. Do not merge.

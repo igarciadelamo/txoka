@@ -12,6 +12,8 @@ import android.nfc.tech.Ndef
 import android.os.Build
 import androidx.core.content.IntentCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import es.igarciadelamo.nfcreader.NfcReaders
+import es.igarciadelamo.nfcreader.TagCallback
 import es.igarciadelamo.txoka.di.ApplicationScope
 import es.igarciadelamo.txoka.domain.profile.ShareRole
 import es.igarciadelamo.txoka.domain.received.IncomingCard
@@ -29,9 +31,10 @@ import es.igarciadelamo.txoka.domain.protocol.NdefMessage as TxokaNdefMessage
  * Reads cards while the app is on screen and keeps host card emulation claimed while sending.
  *
  * The two modes are exclusive because reader mode turns host card emulation off: on Receive the app
- * reads tags directly through [NfcAdapter.enableReaderMode], which bypasses the tag intent dispatch
- * entirely (some vendor builds never hand NDEF intents to third-party apps). On Send it keeps
- * foreground dispatch and the preferred HCE service, so the phone can still be read and read back.
+ * reads tags through [NfcReaders], which uses platform reader mode in release and NFC Kit injection
+ * in debug builds. Reader mode bypasses the tag intent dispatch entirely (some vendor builds never
+ * hand NDEF intents to third-party apps). On Send it keeps foreground dispatch and the preferred HCE
+ * service, so the phone can still be read and read back.
  */
 @Singleton
 class NfcReader @Inject constructor(
@@ -43,8 +46,8 @@ class NfcReader @Inject constructor(
     private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(context)
     private var resumed: Activity? = null
 
-    private val readerCallback = NfcAdapter.ReaderCallback { tag ->
-        val ndef = Ndef.get(tag) ?: return@ReaderCallback
+    private val readerCallback = TagCallback { tag ->
+        val ndef = Ndef.get(tag) ?: return@TagCallback
         runCatching {
             ndef.connect()
             ndef.ndefMessage?.let { message -> offer(message.toByteArray()) }
@@ -67,9 +70,9 @@ class NfcReader @Inject constructor(
 
     fun stop(activity: Activity) {
         if (resumed === activity) resumed = null
+        runCatching { NfcReaders.get().disable(activity) }
         val adapter = adapter ?: return
         runCatching {
-            adapter.disableReaderMode(activity)
             adapter.disableForegroundDispatch(activity)
             CardEmulation.getInstance(adapter)?.unsetPreferredService(activity)
         }
@@ -88,17 +91,21 @@ class NfcReader @Inject constructor(
     }
 
     private fun applyMode() {
-        val adapter = adapter ?: return
         val activity = resumed ?: return
-        if (!adapter.isEnabled) return
+        val adapter = adapter
         val receiving = roles.state.value.role == ShareRole.Receive
-        runCatching {
-            if (receiving) {
-                adapter.disableForegroundDispatch(activity)
-                CardEmulation.getInstance(adapter)?.unsetPreferredService(activity)
-                adapter.enableReaderMode(activity, readerCallback, READER_FLAGS, null)
-            } else {
-                adapter.disableReaderMode(activity)
+        if (receiving) {
+            runCatching {
+                adapter?.let {
+                    it.disableForegroundDispatch(activity)
+                    CardEmulation.getInstance(it)?.unsetPreferredService(activity)
+                }
+                NfcReaders.get().enable(activity, readerCallback, READER_FLAGS)
+            }
+        } else {
+            NfcReaders.get().disable(activity)
+            if (adapter == null || !adapter.isEnabled) return
+            runCatching {
                 adapter.enableForegroundDispatch(activity, dispatchIntent(activity), FILTERS, null)
                 CardEmulation.getInstance(adapter)?.setPreferredService(activity, hceService(activity))
             }

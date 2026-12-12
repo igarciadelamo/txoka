@@ -61,7 +61,7 @@ card and the searchable received-card list.
 </p>
 
 Captured on an Android 15 emulator with fictional contacts. The emulator has no NFC hardware,
-so the home screen shows “NFC unavailable” and the incoming card uses the debug simulator.
+so the home screen shows “NFC unavailable” and the incoming card was simulated.
 
 </details>
 
@@ -102,6 +102,8 @@ The immutable appearance bytes and compatibility rules are in [`CARD_APPEARANCE.
   Record, exceeds 768 bytes. Fields and style are never silently truncated to make them fit.
 - Custom lettering colours need a legibility check against the selected background; they do not
   inherit the legacy palette's automatic contrast guarantee.
+- NFC Kit can inject the intent and reader-mode receive paths on an emulator (API 26, 30, 34, 35,
+  36 and 37), but not HCE or phone-to-phone exchange.
 
 ## How it was built
 
@@ -111,8 +113,11 @@ per change, no self-merged pull requests, and build, tests, detekt and ktlint be
 The first working version took 43 pull requests; fixing what the phone tests found brought it to
 51.
 
-The emulator has no NFC, so the card exchange was debugged by hand on two phones. The results are
-in [`NFC_DEVICE_TEST_PLAN.md`](NFC_DEVICE_TEST_PLAN.md).
+The emulator has no NFC radio, so the card exchange was debugged by hand on two phones; the results
+are in [`NFC_DEVICE_TEST_PLAN.md`](NFC_DEVICE_TEST_PLAN.md). Debug builds can inject a fake tag with
+[NFC Kit](https://github.com/igarciadelamo/nfc-kit) to exercise the intent, cold-start and
+reader-mode receive paths without hardware; see
+[`TESTING.md`](TESTING.md#nfc-without-hardware-debug-builds-only).
 
 ## Licence
 

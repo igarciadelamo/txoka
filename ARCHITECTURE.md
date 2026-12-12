@@ -53,6 +53,11 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   the sheet shows the first one, says how many are behind it, and moves on as you accept or
   discard. An identical card already waiting is ignored, so a repeated tap does not stack it.
 - The `NDEF_DISCOVERED` intent filter also handles a tag while Txoka is not in the foreground.
+- Debug builds include NFC Kit's `nfc-test`, which injects a fake NFC-A/NDEF tag through the intent
+  path, a cold-start trampoline and the reader-mode callback. `nfc-reader` routes reader mode
+  through `NfcReaders`, so the same production callback can consume a simulated
+  `Ndef.connect()`/read on API 26, 30, 34, 35, 36 and 37. It is debug-only, never in release or
+  preview, and it cannot emulate HCE; real radio and vendor behaviour still need hardware.
 
 ### Received contacts
 
@@ -90,9 +95,9 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
 - Sharing switches, the received library and an About screen with the version, a privacy summary
   (local storage plus the Android backup caveat), the author, the licence summary and the Manrope
   attribution.
-- In debug builds, Settings offers *Simulate an incoming card* and *Simulate two incoming cards*.
-  Both run demo cards through the real NDEF and vCard round trip; the second one queues two
-  different senders, which is how the confirmation queue is exercised on emulators with no NFC.
+- In the preview build, Settings offers *Simulate an incoming card* and *Simulate two incoming
+  cards*. Both run demo cards through the real NDEF and vCard round trip; the second one queues two
+  different senders. Debug builds use the NFC Kit harness instead, and release hides both.
 
 ### Languages and accessibility
 
