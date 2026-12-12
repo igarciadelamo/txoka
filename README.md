@@ -32,6 +32,8 @@ no backend, no account and no `INTERNET` permission.
   colours. Legacy cards retain their automatic text contrast.
 - **Preview.** See background and lettering edits live, enlarge the card, and use motion sensors
   or manual tilt controls. The card keeps its physical proportions in portrait and landscape.
+- **App theme.** In *Settings → App theme*, choose *System* (default), *Light* or *Dark*.
+  Txoka remembers your choice on this phone. Card colours stay as the author chose them.
 - **Share.** The phone emulates an NFC Forum Type 4 Tag carrying a vCard 3.0 record. **Send**
   advertises the card, **Receive** listens.
 - **Receive.** Nothing is stored until you accept it. Cards that arrive while the sheet is open wait

@@ -169,6 +169,9 @@ animation setting. The [V1 contract](CARD_APPEARANCE.md) defines exact bytes sep
 - Exchange new-to-new, old-to-new and new-to-old cards on two physical phones. Verify legacy
   diagonal fallback, Unicode fields, queueing and the unchanged unlock/return-offer rules.
   Save must reject an over-budget styled draft without truncation; HCE must never publish it.
+- In Settings, choose a theme opposite to Android's. Check the system bar icons and reopen Txoka.
+  Switch Android's theme and check that only System follows it. Verify the saved and received
+  cards keep their colours and the selector remains available without a profile or NFC.
 - Check light/dark themes, 200% font scale, TalkBack descriptions and order, 48 dp targets and
   disabled system animations. Custom text colours require manual contrast review.
 

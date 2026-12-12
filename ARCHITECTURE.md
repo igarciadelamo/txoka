@@ -87,10 +87,13 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
 - The full wording, including the backup caveat, is in `docs/privacy-policy.md`. It is published
   with GitHub Pages at <https://igarciadelamo.github.io/txoka/privacy/>, the public URL that Play
   Console declares, and it is mirrored in the About screen.
-- Deleting the card clears only the profile. Share settings and received contacts stay.
+- Deleting the card clears only the profile. The app theme, share settings and received contacts stay.
 
 ### Settings and About
 
+- The app follows Android by default. Settings can override this with Light or Dark.
+  `ThemeRepository` stores the override in the existing preferences DataStore under
+  `ui.dark_theme`. Choosing System removes the key. It is independent of the card and NFC payload.
 - Sharing switches, the received library and an About screen with the version, a privacy summary
   (local storage plus the Android backup caveat), the author, the licence summary and the Manrope
   attribution.
@@ -100,7 +103,7 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
 
 ### Languages and accessibility
 
-- English and Spanish, in light and dark theme, following the system setting.
+- English and Spanish in both light and dark themes.
 - Layouts are designed for 100 % and 200 % font scale.
 - 48 dp touch targets, content descriptions on icon-only buttons, merged semantics on cards and
   list rows, labelled search fields and switch rows that act as a single target.
