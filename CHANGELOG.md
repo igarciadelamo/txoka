@@ -18,6 +18,7 @@ All notable changes to Txoka are recorded here. The format follows
   their saved designs contain additional style fields.
 - Room 3 appearance storage and an explicit 2→3 migration preserving received cards and notes.
 - Preview fixtures that select only the rendering capabilities compiled into this stage.
+- A local app theme setting with System, Light and Dark options. System is the default.
 
 ### Changed
 

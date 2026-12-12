@@ -68,7 +68,7 @@ the build, signing and test commands.
 - `ui/received/` — list, detail, notes, delete with Undo, add to system contacts, and "empty library"
   with a confirmation dialog. Transactional whole-library clear/Undo belongs to the library stage.
 - `ui/receive/ReceiveConfirmScreen.kt` + ViewModel — confirmation bottom sheet after a tag is read.
-- `ui/settings/` — device unlock setting, library, About, no separate licences screen.
+- `ui/settings/` — app theme, device unlock setting, library, About, no separate licences screen.
 - `ui/components/Layout.kt` — `Eyebrow`, `TxokaAppBar`, `ScreenColumn`, shared buttons.
 - `ui/components/ContactCard.kt` — styled cards and the unstyled fallback.
 - `ui/components/AppearanceContactCard.kt`, `CardMaterialLayer.kt`, `FinishedCardText.kt` — local
@@ -121,8 +121,8 @@ the build, signing and test commands.
 
 ## UI and design system
 
-- Theme follows the system light/dark mode. Forcing light mode was explicitly rejected; do not
-  reintroduce it without asking.
+- The app theme follows Android by default. Settings offers local Light and Dark overrides.
+  Keep the interface theme independent of authored card colours and the NFC payload.
 - One `TxokaAppBar`:
   - `title == null` → "Txoka" wordmark (hub).
   - `title != null` → back arrow + screen title (secondary screens).

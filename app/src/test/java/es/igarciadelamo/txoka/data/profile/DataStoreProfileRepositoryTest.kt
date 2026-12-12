@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import es.igarciadelamo.txoka.data.settings.DataStoreThemeRepository
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardAppearanceCodec
 import es.igarciadelamo.txoka.domain.profile.CardBackground
@@ -17,6 +18,7 @@ import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.RgbColor
 import es.igarciadelamo.txoka.domain.profile.TextFinish
 import es.igarciadelamo.txoka.domain.profile.TextSize
+import es.igarciadelamo.txoka.domain.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -110,6 +112,30 @@ class DataStoreProfileRepositoryTest {
         }
 
         assertEquals(profile.copy(card = profile.card.copy(appearance = null)), repository.profile.first())
+    }
+
+    @Test
+    fun `theme overrides persist independently of card design and sharing`() = runTest {
+        val store = MemoryPreferencesDataStore()
+        val cards = DataStoreProfileRepository(store)
+        cards.save(profile)
+        val sharing = DataStoreShareSettingsRepository(store)
+        sharing.setRequireDeviceUnlock(true)
+        val original = store.data.first()
+        val themes = DataStoreThemeRepository(store)
+        assertEquals(ThemeMode.SYSTEM, themes.mode.first())
+
+        for (mode in listOf(ThemeMode.DARK, ThemeMode.LIGHT, ThemeMode.SYSTEM)) {
+            themes.setMode(mode)
+            assertEquals(mode, DataStoreThemeRepository(store).mode.first())
+            assertEquals(profile, cards.profile.first())
+            assertTrue(sharing.settings.first().requireDeviceUnlock)
+        }
+        assertEquals(original, store.data.first())
+
+        themes.setMode(ThemeMode.LIGHT)
+        cards.delete()
+        assertEquals(ThemeMode.LIGHT, themes.mode.first())
     }
 
     @Test

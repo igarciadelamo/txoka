@@ -107,6 +107,10 @@
     <string name="settings_about">Acerca de</string>
     <string name="settings_simulate_hint">Prueba la recepción sin NFC</string>
     <string name="settings_library">Biblioteca</string>
+    <string name="settings_theme">Tema de la aplicación</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
     <string name="settings_sharing">Compartir</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="sheet_incoming_body">No se guarda nada hasta que aceptes.</string>

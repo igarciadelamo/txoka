@@ -6,6 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import es.igarciadelamo.txoka.domain.profile.ProfileRepository
 import es.igarciadelamo.txoka.domain.profile.ShareSettingsRepository
 import es.igarciadelamo.txoka.domain.received.ReceivedContactRepository
+import es.igarciadelamo.txoka.domain.settings.ThemeMode
+import es.igarciadelamo.txoka.domain.settings.ThemeRepository
 import es.igarciadelamo.txoka.nfc.FakeTransport
 import es.igarciadelamo.txoka.nfc.NfcAvailability
 import es.igarciadelamo.txoka.nfc.NfcStatus
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val hasProfile: Boolean = false,
     val requireUnlock: Boolean = false,
     val nfc: NfcStatus = NfcStatus.Enabled,
@@ -33,6 +36,7 @@ data class SettingsUiState(
 class SettingsViewModel @Inject constructor(
     profileRepository: ProfileRepository,
     private val settingsRepository: ShareSettingsRepository,
+    private val themeRepository: ThemeRepository,
     receivedRepository: ReceivedContactRepository,
     private val nfcAvailability: NfcAvailability,
     private val fakeTransport: FakeTransport,
@@ -46,8 +50,10 @@ class SettingsViewModel @Inject constructor(
                 profileRepository.profile,
                 settingsRepository.settings,
                 receivedRepository.contacts,
-            ) { profile, settings, contacts ->
+                themeRepository.mode,
+            ) { profile, settings, contacts, theme ->
                 SettingsUiState(
+                    themeMode = theme,
                     hasProfile = profile != null,
                     requireUnlock = settings.requireDeviceUnlock,
                     nfc = nfcAvailability.status(),
@@ -64,6 +70,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onRequireUnlockChanged(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setRequireDeviceUnlock(enabled) }
+    }
+
+    fun onThemeModeChanged(mode: ThemeMode) {
+        viewModelScope.launch { themeRepository.setMode(mode) }
     }
 
     /** Pushes a demo card through the same confirmation flow as a real tag. */
