@@ -14,8 +14,8 @@ All notable changes to Txoka are recorded here. The format follows
 - Independent name/contact lettering with six finishes, four sizes and custom colours, a live
   editor preview, motion and manual tilt controls, and an expanded viewer.
 - Strict V1 `X-TXOKA-STYLE` encoding with immutable identifiers and legacy diagonal-colour
-  fallback. Recognised future mosaic/effect layers are preserved and show an availability
-  notice; their creation and rendering arrive in later changes.
+  fallback. Cards from earlier previews retain their chosen backgrounds and lettering when
+  their saved designs contain additional style fields.
 - Room 3 appearance storage and an explicit 2→3 migration preserving received cards and notes.
 - Preview fixtures that select only the rendering capabilities compiled into this stage.
 
