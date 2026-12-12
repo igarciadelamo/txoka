@@ -17,6 +17,13 @@ Share a contact card by holding two phones together. The other phone sees the ca
 to keep it, and can send theirs back on a second tap. Everything stays on the two phones: there is
 no backend, no account and no `INTERNET` permission.
 
+<p align="center">
+  <img src="store/screenshots/readme/01-hub.png" width="24%" alt="Personal card with a stained-glass background">
+  <img src="store/screenshots/readme/04-editor.png" width="24%" alt="Background editor with colour handles on a miniature card">
+  <img src="store/screenshots/readme/05-lettering.png" width="24%" alt="Six lettering finishes with separate name and contact controls">
+  <img src="store/screenshots/readme/06-nacre.png" width="24%" alt="Four corner colours on a nacre card in dark mode">
+</p>
+
 ## What it does
 
 - **Your card.** Name, phone, email, LinkedIn and Instagram. Choose a gradient, hologram,
@@ -41,8 +48,22 @@ them shows its legacy colours with an explicit notice. Private library categorie
 QR sharing, and separate Work/Leisure cards are later features. The app currently has one personal
 card and the searchable received-card list.
 
-Updated screenshots for this editor have not been captured. The existing store overview images
-predate these changes and are not presented here as the current interface.
+<details>
+<summary>More Android screenshots · receiving, library, dark mode and landscape</summary>
+
+<p align="center">
+  <img src="store/screenshots/readme/02-incoming.png" width="30%" alt="A simulated incoming card with Save contact and Discard actions">
+  <img src="store/screenshots/readme/03-library.png" width="30%" alt="The searchable list of received cards">
+  <img src="store/screenshots/readme/07-hub-dark.png" width="30%" alt="The saved nacre card on the home screen in dark mode">
+</p>
+<p align="center">
+  <img src="store/screenshots/readme/08-viewer.png" width="92%" alt="The complete nacre card in landscape with tilt controls to the right">
+</p>
+
+Captured on an Android 15 emulator with fictional contacts. The emulator has no NFC hardware,
+so the home screen shows “NFC unavailable” and the incoming card uses the debug simulator.
+
+</details>
 
 ## Requirements
 
