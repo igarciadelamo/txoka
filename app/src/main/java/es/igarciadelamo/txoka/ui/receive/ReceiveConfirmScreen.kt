@@ -35,7 +35,6 @@ import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.protocol.VCardPayload
-import es.igarciadelamo.txoka.ui.components.CardLayout
 import es.igarciadelamo.txoka.ui.components.ContactCard
 import es.igarciadelamo.txoka.ui.components.NfcWaves
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
@@ -96,7 +95,7 @@ fun ReceiveConfirmScreen(
                     )
                 }
 
-                ContactCard(profile = payload.toProfile(), layout = CardLayout.Preview)
+                ContactCard(profile = payload.toProfile())
             }
 
             Column(
@@ -222,7 +221,6 @@ private fun ReceiveConfirmScreenPreview() {
                     instagram = "marta.ruiz",
                     palette = CardPalette.Presets[2],
                 ).toProfile(),
-                layout = CardLayout.Preview,
             )
         }
     }

@@ -59,6 +59,8 @@ abstract class GeneratePreviewSamplesTask : DefaultTask() {
                 schemaDirectory.get().asFile,
                 "--appearance-source",
                 sourceDirectory.file("es/igarciadelamo/txoka/domain/profile/CardAppearance.kt").get().asFile,
+                "--capabilities-source",
+                sourceDirectory.file("es/igarciadelamo/txoka/domain/profile/CardAppearanceSupport.kt").get().asFile,
                 "--output",
                 outputDirectory.dir("preview-samples").get().asFile,
             )
