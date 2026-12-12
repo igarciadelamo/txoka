@@ -42,11 +42,8 @@ no backend, no account and no `INTERNET` permission.
 - **Nothing leaves the phone.** No ads, no analytics, no crash reporting. Links to a profile open in
   the browser: the app never fetches them.
 
-This branch adds backgrounds and lettering. Mosaic and elemental-effect identifiers are recognised
-and preserved for compatibility, but those layers cannot yet be created or rendered. A card using
-them shows its legacy colours with an explicit notice. Private library categories and Cover Flow,
-QR sharing, and separate Work/Leisure cards are later features. The app currently has one personal
-card and the searchable received-card list.
+Cards saved in an earlier preview keep their background and lettering. You can edit either
+without recreating the card. Other saved style details stay intact when you save or share it.
 
 <details>
 <summary>More Android screenshots · receiving, library, dark mode and landscape</summary>

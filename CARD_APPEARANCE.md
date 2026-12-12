@@ -37,14 +37,12 @@ The device recolours the existing artwork and changes its lighting with both til
 texture coordinates stay anchored to the card. These materials receive no added black legibility
 scrim. Artwork, relief maps, light positions and sensor readings never enter the transport.
 
-## Recognised styles that this stage cannot render
+## Cards saved in earlier previews
 
-`CardAppearanceSupport.MOSAICS = false` and `CardAppearanceSupport.EFFECTS = false` define the
-current rendering boundary. The model and codec still accept every established V1 mosaic and
-effect ID listed below. A recognised style with either unavailable layer remains intact in
-DataStore, Room and the NFC payload. The card displays its legacy diagonal colours with an
-explicit availability notice. Editor changes preserve the unavailable fields in the original
-appearance model. There is no mosaic or effect selector in this stage.
+The editor, home screen, viewer and received cards use the background and lettering of every
+valid V1 style. Other recognised fields are ignored when drawing. They remain intact in
+DataStore, Room and the NFC payload, including after an edit. Preview fixture flags never
+control how a saved card is displayed.
 
 This differs from an invalid STYLE: malformed or unknown wire values reject the whole extension
 according to the strict rules below, while the contact and legacy colours survive.

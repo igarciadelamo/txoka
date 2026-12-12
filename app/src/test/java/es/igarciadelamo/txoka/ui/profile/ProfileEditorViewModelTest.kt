@@ -370,6 +370,24 @@ class ProfileEditorViewModelTest {
     }
 
     @Test
+    fun `an existing card previews the edited background and keeps it after reopening`() = runTest {
+        val original = richCard()
+        val repository = FakeProfileRepository(Profile(name = "Vera", email = "vera@example.com", card = original))
+        val editor = ProfileEditorViewModel(repository, FakeSimRegionSource())
+        advanceUntilIdle()
+        val style = requireNotNull(original.appearance)
+        val changed = original.copy(appearance = style.copy(background = CardBackground.NACRE))
+        editor.onCardChange(changed)
+        assertEquals(changed, editor.uiState.value.toPreview().card)
+        editor.save()
+        advanceUntilIdle()
+
+        val reopened = ProfileEditorViewModel(repository, FakeSimRegionSource())
+        advanceUntilIdle()
+        assertEquals(changed, reopened.uiState.value.toPreview().card)
+    }
+
+    @Test
     fun `saves exactly 768 NFC bytes and rejects 769 without discarding style`() = runTest {
         for (size in listOf(768, 769)) {
             val candidate = boundaryCard(size)

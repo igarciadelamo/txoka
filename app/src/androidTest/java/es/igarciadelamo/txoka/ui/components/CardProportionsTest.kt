@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardBackground
+import es.igarciadelamo.txoka.domain.profile.CardEffect
+import es.igarciadelamo.txoka.domain.profile.CardMosaic
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.CardTextStyle
 import es.igarciadelamo.txoka.domain.profile.Profile
@@ -112,6 +114,38 @@ class CardProportionsTest {
         assertEquals(.60f, scale, .01f)
         assertEquals("Editor name ink", name * scale, inkHeight(card.name).toFloat(), 2f)
         assertEquals("Editor data ink", phone * scale, inkHeight(number).toFloat(), 2f)
+    }
+
+    @Test
+    fun previouslySavedLayersDoNotMaskBackgroundAndLetteringEdits() {
+        var style by mutableStateOf(
+            CardAppearance(
+                mosaic = CardMosaic.NATURE_FISH,
+                effect = CardEffect.WATER,
+                name = CardTextStyle(color = RgbColor(0, 255, 0)),
+            ),
+        )
+        compose.setContent {
+            TxokaTheme {
+                val palette = CardPalette(RgbColor(255, 0, 0), RgbColor(0, 0, 255), style)
+                ContactCard(card.copy(card = palette), Modifier.testTag("face"), motion = CardMotion())
+            }
+        }
+
+        val face = compose.onNodeWithTag("face")
+        val gradient = face.captureToImage().toPixelMap()
+        compose.runOnIdle { style = style.copy(background = CardBackground.FLAT) }
+        val flat = face.captureToImage().toPixelMap()
+        val x = flat.width * 4 / 5
+        val y = flat.height / 2
+        assertTrue("Background did not change", gradient[x, y].blue > .1f && flat[x, y].blue < .05f)
+        assertTrue("Flat fill did not use the first colour", flat[x, y].red > .95f)
+
+        val name = compose.onNodeWithText(card.name, useUnmergedTree = true).captureToImage().toPixelMap()
+        val hasGreenInk = (0 until name.height).any { row ->
+            (0 until name.width).any { col -> name[col, row].green > .9f && name[col, row].red < .1f }
+        }
+        assertTrue("The name lost its authored colour", hasGreenInk)
     }
 
     @Test

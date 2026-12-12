@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.igarciadelamo.txoka.R
-import es.igarciadelamo.txoka.domain.profile.CardAppearanceSupport
 import es.igarciadelamo.txoka.domain.profile.CardContrast
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.Profile
@@ -74,8 +73,8 @@ fun CardPalette.cardContentColor(): Color = CardContrast.contentColor(this).toCo
 fun Profile.cardOverlayTint(): Color = if (cardContentColor() == Color.White) Color.Black else Color.White
 
 /**
- * Renders the card exactly as recipients will see it. While the profile is not saved yet the
- * card is drawn as a ghost so the onboarding preview cannot be mistaken for a stored card.
+ * Render the saved background and lettering, even when a previous preview stored extra style fields.
+ * Only unstyled cards and the onboarding placeholder use the legacy renderer.
  */
 @Composable
 fun ContactCard(
@@ -85,27 +84,11 @@ fun ContactCard(
     motion: CardMotion? = null,
     paused: Boolean = false,
 ) {
-    val appearance = profile.card.appearance
-    val supported = appearance == null || CardAppearanceSupport.canRender(appearance)
-    val display = if (supported) profile else profile.copy(card = profile.card.copy(appearance = null))
     CardFaceFrame(modifier) {
-        Box(Modifier.fillMaxSize()) {
-            if (appearance != null && supported && !placeholder) {
-                AppearanceContactCard(profile, if (paused) CardMotion() else motion)
-            } else {
-                LegacyContactCard(display, placeholder)
-            }
-            if (!supported && !placeholder) {
-                Text(
-                    stringResource(R.string.card_appearance_unavailable),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 88.dp, bottom = 12.dp)
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(6.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        if (profile.card.appearance != null && !placeholder) {
+            AppearanceContactCard(profile, if (paused) CardMotion() else motion)
+        } else {
+            LegacyContactCard(profile, placeholder)
         }
     }
 }

@@ -70,7 +70,7 @@ the build, signing and test commands.
 - `ui/receive/ReceiveConfirmScreen.kt` + ViewModel — confirmation bottom sheet after a tag is read.
 - `ui/settings/` — device unlock setting, library, About, no separate licences screen.
 - `ui/components/Layout.kt` — `Eyebrow`, `TxokaAppBar`, `ScreenColumn`, shared buttons.
-- `ui/components/ContactCard.kt` — legacy/appearance dispatch and unavailable-style notice.
+- `ui/components/ContactCard.kt` — styled cards and the unstyled fallback.
 - `ui/components/AppearanceContactCard.kt`, `CardMaterialLayer.kt`, `FinishedCardText.kt` — local
   background and lettering rendering; `CardFaceFrame.kt` fixes the design's physical ratio.
 - `ui/components/CardMotion.kt`, `CardViewer.kt` — local motion lifecycle and expanded front view.

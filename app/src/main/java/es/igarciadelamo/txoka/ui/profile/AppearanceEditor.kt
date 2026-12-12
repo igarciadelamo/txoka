@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.CardAppearance
-import es.igarciadelamo.txoka.domain.profile.CardAppearanceSupport
 import es.igarciadelamo.txoka.domain.profile.CardBackground
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.Profile
@@ -204,14 +203,6 @@ private fun AppearanceSettingsPane(
     contactFields: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {
-        if (card.appearance?.let { !CardAppearanceSupport.canRender(it) } == true) {
-            Text(
-                text = stringResource(R.string.card_appearance_unavailable),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(8.dp),
-            )
-        }
         LayerTabs(layer, onSelect = onLayerSelect)
         val layerScroll = key(layer) { rememberScrollState() }
         val scroll = if (session == null) layerScroll else key(session.target) { rememberScrollState() }

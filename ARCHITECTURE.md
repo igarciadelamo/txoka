@@ -22,10 +22,9 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
 - The Background and Data tabs keep a live card preview visible. Data separates contact fields
   from lettering controls. Motion sensors, calibration and manual tilt remain local.
   The expanded viewer and adaptive landscape editor keep the card's ISO ID-1 proportions.
-- One personal profile is stored. Mosaic and effect IDs belong to the full V1 wire contract, but
-  `CardAppearanceSupport` disables their creation and rendering in this stage. Such a card shows
-  legacy colours and an availability notice while its original appearance remains stored and
-  shared. See [`CARD_APPEARANCE.md`](CARD_APPEARANCE.md) for the precise compatibility boundary.
+- One personal profile is stored. Every valid V1 style renders its background and lettering.
+  The editor preserves other recognised fields when saving or sharing. Only cards without a
+  decoded style use the legacy gradient. See [the appearance contract](CARD_APPEARANCE.md).
 - The editor validates the phone number and the email, keeps the preview in sync and saves the
   whole card at once. Back discards the draft; the overflow menu deletes the card after a
   confirmation.

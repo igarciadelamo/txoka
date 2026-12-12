@@ -190,7 +190,6 @@
     <string name="appearance_tilt">X %1$d · Y %2$d</string>
     <string name="appearance_top_left">Top left</string>
     <string name="appearance_top_right">Top right</string>
-    <string name="card_appearance_unavailable">Full design unavailable in this version</string>
     <string name="card_viewer_close">Close card viewer</string>
     <string name="card_viewer_open">View card full screen</string>
 </resources>

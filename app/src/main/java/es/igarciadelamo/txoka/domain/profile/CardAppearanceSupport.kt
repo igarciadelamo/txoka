@@ -1,10 +1,7 @@
 package es.igarciadelamo.txoka.domain.profile
 
-/** Rendering capabilities never change the appearance stored or shared with another device. */
+/** Only the synthetic Preview fixtures use these flags. Never gate a saved card on them. */
 object CardAppearanceSupport {
     const val MOSAICS = false
     const val EFFECTS = false
-
-    fun canRender(appearance: CardAppearance): Boolean =
-        (MOSAICS || appearance.mosaic == CardMosaic.NONE) && (EFFECTS || appearance.effect == CardEffect.NONE)
 }

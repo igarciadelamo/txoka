@@ -111,7 +111,7 @@ python3 -m unittest discover -s scripts/ci/tests
 ```
 
 Only fictional fixture bytes are adapted. Real stored and received styles must retain recognised
-unavailable fields; rendering them with a notice must not change their encoded value.
+additional fields. Rendering a card must never change its encoded value.
 
 ## Instrumented tests
 
@@ -159,9 +159,10 @@ animation setting. The [V1 contract](CARD_APPEARANCE.md) defines exact bytes sep
 - Test sensor enable/disable, calibration and manual tilt. Rotate the editor and expanded
   viewer, background/resume the app, and verify controls do not overlap the face. Check actual
   sensitivity on physical phones; an emulator cannot establish it.
-- Receive a valid style containing a recognised mosaic or effect. Confirm the availability notice
-  and legacy-colour fallback. Save, reopen, update, and edit supported fields without losing the
-  original unavailable layer's encoded values. No creation controls for those layers should appear.
+- Open an earlier preview card with additional recognised style fields. Change from a gradient
+  to a flat colour and then to a textured background. Check the lettering, the live preview,
+  the saved card and the expanded viewer. There must be no warning or unexpected fallback.
+  Confirm the original extra fields survive editing, saving, reopening and NFC exchange.
 - Upgrade an existing Room 2 library, including cards with notes, then receive styled cards and
   test sender updates and single-card delete/Undo. Keep IDs, dates, notes and appearance intact.
   Whole-library transactional clear/Undo is verified with the later library feature.
