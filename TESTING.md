@@ -15,9 +15,12 @@ script suite passed **56 tests**. The preview/lint invocation also completed suc
 XML reports contain **319 tests in 47 suites**, with zero failures, errors or skips. Debug and
 release lint each report **zero errors and six warnings**.
 
-The instrumented sources were compiled, not run. No APK was assembled for this verification.
-Device rendering, sensor and physical NFC checks remain separate. These counts describe the
-background/text working tree based on `c045c40`; later stages require their own results.
+The initial local check compiled the instrumented sources. The subsequent
+[Android 15 capture run](https://github.com/igarciadelamo/txoka/actions/runs/48943290371)
+passed all 18 instrumented tests plus one temporary screenshot test. The capture branch
+verified the app and permanent tests against `bff3f14` before building. The eight original PNGs
+in [the README gallery](store/screenshots/readme/) use fictional data. The emulator has no NFC
+hardware and the incoming card was simulated. Physical NFC and sensor checks remain separate.
 
 ## Build and checks
 
@@ -176,7 +179,6 @@ Library organisation, mosaics, QR, effects and Work/Leisure flows belong to late
 `store/` holds what Play Console asks for: the 512 px icon, the feature graphic, the phone
 screenshots per language and [`store/play-listing.md`](store/play-listing.md), with the listing
 copy, the release notes and the App content answers. `store/screenshots/readme/` keeps the
-downsized historical overview images. They predate the background/text editor and are not embedded
-as current screenshots. Fresh captures should bind evidence to this stage's source revision.
+native Android overview images used in the README. Refresh them when the UI changes.
 `store/material-sources/` retains approved source artwork and provenance. `docs/` is published by
 GitHub Pages and is for the privacy policy only.
