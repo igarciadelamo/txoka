@@ -22,8 +22,8 @@ class BuildIdentityTest {
     }
 
     @Test
-    fun `only debug and preview enable simulated reception`() {
-        val expected = BuildConfig.BUILD_TYPE in setOf("debug", "preview")
+    fun `only preview enables simulated reception`() {
+        val expected = BuildConfig.BUILD_TYPE == "preview"
         assertEquals(expected, BuildConfig.ENABLE_RECEIVE_SIMULATOR)
     }
 

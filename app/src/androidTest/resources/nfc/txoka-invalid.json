@@ -1,0 +1,11 @@
+{
+  "uid": "01020304",
+  "readOnly": false,
+  "records": [
+    {
+      "type": "mime",
+      "mime": "text/vcard",
+      "valueBase64": "QkVHSU46VkNBUkQNClZFUlNJT046My4wDQpFTkQ6VkNBUkQNCg=="
+    }
+  ]
+}

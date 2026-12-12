@@ -82,6 +82,7 @@ jobs:
       - name: Build, test and lint the exact source commit
         run: >-
           ./gradlew :app:assembleDebug :app:assembleRelease :app:assemblePreview
+          :app:verifyReleaseHasNoNfcTest
           :app:testDebugUnitTest :app:testPreviewUnitTest :app:koverVerifyDebug
           detekt ktlintCheck :app:lintDebug :app:lintRelease :app:lintPreview
       - name: Validate and package the unsigned candidate

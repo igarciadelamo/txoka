@@ -1,0 +1,17 @@
+{
+  "uid": "01020304",
+  "readOnly": false,
+  "records": [
+    {
+      "type": "mime",
+      "mime": "text/vcard",
+      "valueBase64": "QkVHSU46VkNBUkQNClZFUlNJT046My4wDQpGTjpNYXJ0YSBSdWl6DQpURUw7VFlQRT1DRUxMOiszNCA2MDAgMTExIDIyMg0KRU1BSUw7VFlQRT1JTlRFUk5FVDptYXJ0YUBleGFtcGxlLmNvbQ0KVVJMO1RZUEU9TElOS0VESU46aHR0cHM6Ly93d3cubGlua2VkaW4uY29tL2luL21hcnRhLXJ1aXoNClVSTDtUWVBFPUlOU1RBR1JBTTpodHRwczovL3d3dy5pbnN0YWdyYW0uY29tL21hcnRhLnJ1aXoNClgtVFhPS0EtUFJPVE9DT0w6MQ0KWC1UWE9LQS1DQVJELUFDQ0VOVDojNEY0NkU1DQpYLVRYT0tBLUNBUkQtQUNDRU5UMjojMDZCNkQ0DQpFTkQ6VkNBUkQNCg=="
+    },
+    {
+      "type": "external",
+      "domain": "android.com",
+      "typeName": "pkg",
+      "valueBase64": "ZXMuaWdhcmNpYWRlbGFtby50eG9rYQ=="
+    }
+  ]
+}
