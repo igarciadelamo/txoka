@@ -12,11 +12,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import es.igarciadelamo.txoka.domain.settings.ThemeRepository
 import es.igarciadelamo.txoka.nfc.NfcReader
 import es.igarciadelamo.txoka.ui.TxokaApp
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -30,16 +33,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        var themeReady = false
-        splash.setKeepOnScreenCondition { !themeReady }
+        val theme = themeRepository.mode.stateIn(lifecycleScope, SharingStarted.Eagerly, null)
+        splash.setKeepOnScreenCondition { theme.value == null }
         nfcReader.handle(intent)
         setContent {
-            val mode by themeRepository.mode.collectAsStateWithLifecycle(initialValue = null)
+            val mode by theme.collectAsStateWithLifecycle()
             val dark = (mode ?: return@setContent).isDark(isSystemInDarkTheme())
             LaunchedEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-                themeReady = true
             }
             TxokaTheme(darkTheme = dark) {
                 TxokaApp()
