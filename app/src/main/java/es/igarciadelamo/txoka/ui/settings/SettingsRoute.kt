@@ -28,6 +28,7 @@ fun SettingsRoute(
         onOpenReceived = onOpenReceived,
         onOpenAbout = onOpenAbout,
         onRequireUnlockChanged = viewModel::onRequireUnlockChanged,
+        onThemeModeChanged = viewModel::onThemeModeChanged,
         onSimulateIncomingCard = viewModel::onSimulateIncomingCard,
         onSimulateIncomingCards = viewModel::onSimulateIncomingCards,
         modifier = modifier,

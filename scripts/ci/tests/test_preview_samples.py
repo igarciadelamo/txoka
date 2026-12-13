@@ -24,6 +24,7 @@ class PreviewSamplesTests(unittest.TestCase):
         self.directory = Path(self.temporary.name)
         self.source = self.directory / "TxokaDatabase.kt"
         self.appearance = self.directory / "CardAppearance.kt"
+        self.capabilities = self.directory / "CardAppearanceSupport.kt"
         self.schemas = self.directory / "schemas"
         self.schemas.mkdir()
         self.output = self.directory / "assets/preview-samples"
@@ -33,7 +34,7 @@ class PreviewSamplesTests(unittest.TestCase):
                                "abstract class TxokaDatabase : RoomDatabase()")
 
     def generate(self):
-        samples.generate(self.source, self.schemas, self.appearance, self.output)
+        samples.generate(self.source, self.schemas, self.appearance, self.output, self.capabilities)
         connection = sqlite3.connect(self.output / "txoka.db")
         connection.row_factory = sqlite3.Row
         self.addCleanup(connection.close)
@@ -54,7 +55,13 @@ class PreviewSamplesTests(unittest.TestCase):
         extra = "STAINED_GLASS(2), NACRE(3), BRUSHED_METAL(4)," if materials else ""
         self.appearance.write_text("enum class CardBackground(val wireId: Int) {"
                                    f"GRADIENT(0), HOLOGRAM(1), {extra} FLAT(6)," + "}")
+        self.write_capabilities(mosaics=True, effects=True)
         return database
+
+    def write_capabilities(self, mosaics, effects):
+        self.capabilities.write_text("object CardAppearanceSupport {\n"
+                                     f"const val MOSAICS = {str(mosaics).lower()}\n"
+                                     f"const val EFFECTS: Boolean = {str(effects).lower()}\n" + "}")
 
     def test_legacy_fixture_matches_compiled_schema_without_appearance_source(self):
         connection = self.generate()
@@ -93,6 +100,51 @@ class PreviewSamplesTests(unittest.TestCase):
         connection = self.generate()
         for row in connection.execute("SELECT appearance FROM received_contacts WHERE appearance IS NOT NULL"):
             self.assert_valid_style(row[0], {0, 1, 6})
+
+    def test_full_fixture_golden_bytes_remain_unchanged(self):
+        self.assertEqual([
+            None, "1:EFkF", "1:eWwJwFAgcBhkgA", "1:BkNhFhYaJCQr",
+            "1:So0BnC9IJXqF", "1:Y9RlLB48MihC", "1:fNRz02CAoB4wSOju9dzm8A",
+            "1:OKsssdniuJ_UDBgo",
+        ], samples.styles({0, 1, 2, 3, 4, 6}))
+
+    def test_staged_fixtures_remove_only_unavailable_layer_bytes(self):
+        self.appearance_schema()
+        originals = samples.styles({0, 1, 2, 3, 4, 6})
+        for mosaics, effects in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(mosaics=mosaics, effects=effects):
+                self.write_capabilities(mosaics, effects)
+                connection = self.generate()
+                appearances = [row[0] for row in connection.execute(
+                    "SELECT appearance FROM received_contacts ORDER BY id")]
+                connection.close()
+                for original, staged in zip(originals, appearances):
+                    if original is None:
+                        self.assertIsNone(staged)
+                        continue
+                    full = self.assert_valid_style(original, {0, 1, 2, 3, 4, 6})
+                    actual = self.assert_valid_style(staged, {0, 1, 2, 3, 4, 6})
+                    self.assertEqual(full[0] if mosaics else full[0] & ~0x70, actual[0])
+                    self.assertEqual(full[1], actual[1])
+                    self.assertEqual(full[2] if effects else full[2] & ~0x1C, actual[2])
+                    escaped = ((full[0] >> 4) & 7) == 7
+                    self.assertEqual(full[4:] if escaped and not mosaics else full[3:], actual[3:])
+                manifest = json.loads((self.output / "manifest.json").read_text())
+                self.assertEqual(dict(mosaics=mosaics, effects=effects), manifest["appearanceCapabilities"])
+        self.assertEqual(originals, samples.styles({0, 1, 2, 3, 4, 6}))
+
+    def test_appearance_fixtures_fail_closed_without_explicit_capabilities(self):
+        self.appearance_schema()
+        with self.assertRaisesRegex(ValueError, "compiled capabilities"):
+            samples.generate(self.source, self.schemas, self.appearance, self.output)
+        self.capabilities.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.generate()
+        for source in ("", "object CardAppearanceSupport { const val MOSAICS = false }",
+                       "object CardAppearanceSupport { const val MOSAICS = enabled; const val EFFECTS = true }"):
+            self.capabilities.write_text(source)
+            with self.assertRaises(ValueError):
+                self.generate()
 
     def test_unknown_version_missing_schema_and_version_mismatch_fail_closed(self):
         self.source.write_text(self.source.read_text().replace("version = 2", "version = 4"))

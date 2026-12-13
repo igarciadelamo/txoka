@@ -14,10 +14,17 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   browser or the installed app. When a card has no phone or email the handles take the main slot,
   full width and at title size.
 - Every value you fill in is shared. There are no per-field sharing flags.
-- Seven gradient presets in a grid, or a custom colour picked on a hue wheel. Presets keep their
-  curated two-colour gradient; a custom colour derives the second stop automatically. The text
-  colour adapts to the background using WCAG luminance, so the card stays readable on every
-  palette.
+- Six backgrounds: gradient, hologram, stained glass, nacre, brushed metal and flat. The palette
+  controls edit the diagonal colours and optional top-right/bottom-left colours. Flat uses one
+  fill and rejects four corners. Name and contact lettering each have six finishes, four size
+  presets and an optional RGB colour. Legacy cards retain WCAG-based automatic foregrounds;
+  explicit styles use the finish's default or the chosen colour.
+- The Background and Data tabs keep a live card preview visible. Data separates contact fields
+  from lettering controls. Motion sensors, calibration and manual tilt remain local.
+  The expanded viewer and adaptive landscape editor keep the card's ISO ID-1 proportions.
+- One personal profile is stored. Every valid V1 style renders its background and lettering.
+  The editor preserves other recognised fields when saving or sharing. Only cards without a
+  decoded style use the legacy gradient. See [the appearance contract](CARD_APPEARANCE.md).
 - The editor validates the phone number and the email, keeps the preview in sync and saves the
   whole card at once. Back discards the draft; the overflow menu deletes the card after a
   confirmation.
@@ -63,7 +70,8 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   (digits only), a lowercased email or a bare social handle identifies it, the sender's fields win,
   the date moves the contact to the top and the local note is kept. Cards that only share a name are
   kept separately.
-- Received cards keep the sender's gradient colours.
+- Received cards keep the sender's colours and complete recognised appearance. The received
+  library remains a searchable list; category organisation and Cover Flow are later features.
 
 ### Privacy and storage
 
@@ -71,15 +79,21 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   anything.
 - The profile and the sharing preferences live in DataStore; received contacts and their notes live
   in a local Room database.
+- Room version 3 adds a nullable `appearance` column. The explicit 2→3 migration preserves
+  contacts, IDs, dates and notes; older cards keep a null style. The 1→2 migration remains available.
+  The single profile's existing DataStore keys remain compatible and gain the encoded appearance.
 - Both stay in the user's own Google backup, so a reinstall or a new phone restores the library.
   That copy belongs to the device's account, not to Txoka.
 - The full wording, including the backup caveat, is in `docs/privacy-policy.md`. It is published
   with GitHub Pages at <https://igarciadelamo.github.io/txoka/privacy/>, the public URL that Play
   Console declares, and it is mirrored in the About screen.
-- Deleting the card clears only the profile. Share settings and received contacts stay.
+- Deleting the card clears only the profile. The app theme, share settings and received contacts stay.
 
 ### Settings and About
 
+- The app follows Android by default. Settings can override this with Light or Dark.
+  `ThemeRepository` stores the override in the existing preferences DataStore under
+  `ui.dark_theme`. Choosing System removes the key. It is independent of the card and NFC payload.
 - Sharing switches, the received library and an About screen with the version, a privacy summary
   (local storage plus the Android backup caveat), the author, the licence summary and the Manrope
   attribution.
@@ -89,7 +103,7 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
 
 ### Languages and accessibility
 
-- English and Spanish, in light and dark theme, following the system setting.
+- English and Spanish in both light and dark themes.
 - Layouts are designed for 100 % and 200 % font scale.
 - 48 dp touch targets, content descriptions on icon-only buttons, merged semantics on cards and
   list rows, labelled search fields and switch rows that act as a single target.
@@ -178,21 +192,27 @@ Both push a `VCardPayload` into `IncomingCards`, which keeps them in arrival ord
 the queue, shows the first card and offers the next once it is accepted or discarded.
 
 **Storing.** `RoomReceivedContactRepository` maps entities to domain objects, finds the contact a
-card belongs to by its keys and persists the sender's colours with the contact.
+card belongs to by its keys and persists the sender's colours and encoded appearance with the contact.
 
 ## Protocol
 
 The card is a vCard 3.0 document carried in a single NDEF record with MIME type `text/vcard`,
 followed by an Android Application Record for `es.igarciadelamo.txoka`. The AAR is what makes the
 receiving phone open Txoka instead of showing an app chooser or letting another NFC app claim the
-tag; it adds 40 bytes to the message and readers ignore it. Txoka adds three properties to the
-vCard that other readers simply ignore:
+tag; it adds 40 bytes to the message and readers ignore it. Txoka adds the following properties to
+the vCard that other readers simply ignore:
 
 | Property | Meaning |
 | --- | --- |
 | `X-TXOKA-PROTOCOL` | Payload version, currently `1` |
 | `X-TXOKA-CARD-ACCENT` | First gradient colour, `#RRGGBB` |
 | `X-TXOKA-CARD-ACCENT2` | Second gradient colour |
+| `X-TXOKA-STYLE` | Optional strict V1 appearance extension |
+
+With four corners, the two legacy accents remain top-left and bottom-right so older readers have
+a complete diagonal fallback. STYLE carries known identifiers and RGB values, never artwork,
+sensor readings or calibration. Its full recognised contract includes mosaic and effect IDs that
+this stage does not render. Rendering capabilities never rewrite received or saved styles.
 
 Social handles travel as standard `URL` properties, one per network, so any contact app can open
 them:
@@ -203,13 +223,15 @@ URL;TYPE=INSTAGRAM:https://www.instagram.com/isidro.png
 ```
 
 Text values are escaped as vCard requires (`\n`, `\,`, `\;`, `\\`) and long lines are folded at
-75 octets. Only `FN`, `TEL`, `EMAIL`, `URL`/`X-SOCIALPROFILE`, `N`, the three `X-TXOKA-*` properties
+75 octets. Only `FN`, `TEL`, `EMAIL`, `URL`/`X-SOCIALPROFILE`, `N`, the listed `X-TXOKA-*` properties
 and `VERSION` are read; everything else, including photos and addresses, is ignored. A handle can
 arrive as `URL` or as `X-SOCIALPROFILE` from another app, and when the type is missing the network
 is recognised from the link itself. Invalid colours fall back to the default palette, so a card
-written by another app still loads. The NDEF message is capped at 768 bytes: the editor limits the
+written by another app still loads. A malformed STYLE is rejected atomically while valid contact
+data and legacy colours survive. The NDEF message is capped at 768 bytes: the editor limits the
 name, the phone, the email and the handles, and refuses to save a card whose encoded vCard would
-not fit, because HCE publishes nothing above the limit.
+not fit, because HCE publishes nothing above the limit. The cap includes STYLE, record framing and
+the AAR. No QR transport or alternate save budget exists in this stage.
 
 The emitter emulates a NFC Forum Type 4 Tag. Two AIDs are registered:
 
@@ -280,7 +302,10 @@ while the unlock setting is on).
   small.
 - The contact card is one screen-reader node (`mergeDescendants`); the initials and the TXOKA
   wordmark are decorative. Received rows merge the name and the detail and expose the button role.
-- Card contrast is picked from the worst gradient stop and every preset reaches 4.5:1 for body
+- Legacy card contrast is picked from the worst gradient stop and every preset reaches 4.5:1 for body
   text, which also covers the 3:1 large-text rule. The glow, avatar and contact pills are tinted
   against the text colour, so they always add contrast instead of removing it. `CardContrastTest`
   guards the presets.
+- Explicit lettering defaults to white, or `#9BA5B5` for metallic text, and allows custom colours.
+  These choices require manual legibility checks across backgrounds. Card-face lettering scales
+  with the fixed design frame; controls outside it follow the system font scale.

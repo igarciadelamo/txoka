@@ -7,13 +7,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import es.igarciadelamo.txoka.BuildConfig
 import es.igarciadelamo.txoka.R
+import es.igarciadelamo.txoka.domain.settings.ThemeMode
 import es.igarciadelamo.txoka.nfc.NfcStatus
 import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.NfcWaves
@@ -60,6 +65,7 @@ fun SettingsScreen(
     onOpenReceived: () -> Unit,
     onOpenAbout: () -> Unit,
     onRequireUnlockChanged: (Boolean) -> Unit,
+    onThemeModeChanged: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     onSimulateIncomingCard: () -> Unit = {},
     onSimulateIncomingCards: () -> Unit = {},
@@ -91,6 +97,8 @@ fun SettingsScreen(
                 )
             }
 
+            ThemeGroup(mode = state.themeMode, onSelect = onThemeModeChanged)
+
             if (state.showSharing) {
                 SharingGroup(
                     state = state,
@@ -106,6 +114,46 @@ fun SettingsScreen(
             )
 
             AboutGroup(version = BuildConfig.VERSION_NAME, onOpenAbout = onOpenAbout)
+        }
+    }
+}
+
+@Composable
+private fun ThemeGroup(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    SettingsGroup(title = stringResource(R.string.settings_theme)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.xs).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            ThemeMode.entries.forEach { option ->
+                val selected = option == mode
+                val label = when (option) {
+                    ThemeMode.SYSTEM -> R.string.settings_theme_system
+                    ThemeMode.LIGHT -> R.string.settings_theme_light
+                    ThemeMode.DARK -> R.string.settings_theme_dark
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(Corners.field))
+                        .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .selectable(selected, role = Role.RadioButton, onClick = { onSelect(option) })
+                        .padding(Spacing.sm),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -342,6 +390,7 @@ private fun SettingsScreenPreview() {
             onOpenReceived = {},
             onOpenAbout = {},
             onRequireUnlockChanged = {},
+            onThemeModeChanged = {},
         )
     }
 }

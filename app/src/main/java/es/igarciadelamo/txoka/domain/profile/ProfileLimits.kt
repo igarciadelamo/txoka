@@ -11,6 +11,10 @@ object ProfileLimits {
     const val EMAIL = 120
     const val HANDLE = 60
 
+    private val emailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+    fun isValidEmail(value: String): Boolean = emailPattern.matches(value)
+
     /** Truncates [value] to [max] characters without splitting a surrogate pair. */
     fun limit(value: String, max: Int): String {
         if (value.codePointCount(0, value.length) <= max) return value

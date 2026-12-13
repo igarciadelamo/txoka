@@ -1,5 +1,9 @@
 package es.igarciadelamo.txoka.domain.received
 
+import es.igarciadelamo.txoka.domain.profile.CardAppearance
+import es.igarciadelamo.txoka.domain.profile.CardBackground
+import es.igarciadelamo.txoka.domain.profile.CardEffect
+import es.igarciadelamo.txoka.domain.profile.CardMosaic
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.ProfileLimits
 import es.igarciadelamo.txoka.domain.protocol.NdefMessage
@@ -29,6 +33,24 @@ class IncomingCardTest {
         val ndef = NdefMessage.encode(VCardSerializer.encode(payload))
 
         assertEquals(payload, IncomingCard.fromNdef(ndef))
+    }
+
+    @Test
+    fun `NFC cleans contact fields without dropping known deferred appearance layers`() {
+        val appearance = CardAppearance(
+            background = CardBackground.NACRE,
+            mosaic = CardMosaic.GEO_OPTICAL_WOVEN_GRID,
+            effect = CardEffect.WATER,
+        )
+        val card = payload.copy(
+            name = "N".repeat(ProfileLimits.NAME + 1),
+            email = "marta\u200B@example.com",
+            palette = payload.palette.copy(appearance = appearance),
+        )
+        val text = VCardSerializer.encode(card)
+        val expected = card.copy(name = "N".repeat(ProfileLimits.NAME), email = "marta@example.com")
+
+        assertEquals(expected, IncomingCard.fromNdef(NdefMessage.encode(text)))
     }
 
     @Test
