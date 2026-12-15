@@ -143,7 +143,9 @@ the build, signing and test commands.
   "Delete card" lives in the app-bar overflow menu with a confirmation dialog.
 - Legacy cards use their historical two-colour gradient and automatic WCAG foreground. Explicit
   styles support six backgrounds, six lettering finishes, four text sizes and custom colours.
-  White is the default text colour, except metallic `#9BA5B5`; custom colours need legibility checks.
+  Uncoloured text is automatic: white, or metallic `#9BA5B5`, until the painted surface drops it
+  below a 2:1 visibility floor; then it falls back to white or near-black. A material is measured
+  under the lettering, not over the whole face. Custom colours are painted as chosen.
 - The face keeps ISO ID-1 proportions (85.60 × 53.98). Lettering scales with a shared design frame;
   surrounding controls follow system font scale. Motion, pause and calibration never enter STYLE.
 - Accessibility baseline: 48 dp targets, content descriptions on icon-only buttons, merged

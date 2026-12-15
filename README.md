@@ -99,8 +99,9 @@ The immutable appearance bytes and compatibility rules are in [`CARD_APPEARANCE.
 - Sharing as a vCard file or a QR code is not implemented; the card travels over NFC only.
 - Save is blocked when the complete NDEF message, including appearance and the Android Application
   Record, exceeds 768 bytes. Fields and style are never silently truncated to make them fit.
-- Custom lettering colours need a legibility check against the selected background; they do not
-  inherit the legacy palette's automatic contrast guarantee.
+- Lettering the user has not coloured is automatic: the finish keeps its own tone while it stays
+  visible (2:1) on the painted surface, and switches to white or near-black when it does not. A
+  colour the user picks is painted as chosen and needs its own legibility check.
 - NFC Kit can inject the intent and reader-mode receive paths on an emulator (API 26, 30, 34, 35,
   36 and 37), but not HCE or phone-to-phone exchange.
 

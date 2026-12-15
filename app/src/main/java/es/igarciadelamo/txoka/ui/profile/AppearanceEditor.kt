@@ -90,6 +90,7 @@ internal fun AppearanceEditor(
     var layer by rememberSaveable { mutableStateOf(AppearanceLayer.BACKGROUND) }
     var colourSession by remember { mutableStateOf<ColourSession?>(null) }
     var previewColour by remember { mutableStateOf<RgbColor?>(null) }
+    var surfaceLuminance by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(colourSession != null) { onColourEditingChange(colourSession != null) }
     BackHandler(enabled = colourSession != null) {
         colourSession?.let { onCardChange(it.opening) }
@@ -109,6 +110,7 @@ internal fun AppearanceEditor(
             suspended = expanded,
             onExpand = { expanded = true },
             maxCardHeight = maxCardHeight,
+            onSurfaceLuminance = { surfaceLuminance = it },
             modifier = previewModifier,
         )
     }
@@ -132,6 +134,7 @@ internal fun AppearanceEditor(
                 },
                 onColourPreview = { previewColour = it },
                 onCardChange = onCardChange,
+                surfaceLuminance = surfaceLuminance,
                 contactFields = contactFields,
                 modifier = settingsModifier,
             )
@@ -147,6 +150,7 @@ private fun AppearancePreviewPane(
     suspended: Boolean,
     onExpand: () -> Unit,
     maxCardHeight: Dp,
+    onSurfaceLuminance: (Float) -> Unit,
     modifier: Modifier,
 ) {
     val pose = if (suspended) CardMotion() else controller.motion
@@ -156,7 +160,7 @@ private fun AppearancePreviewPane(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            ScaledCardPreview(profile, pose, maxCardHeight)
+            ScaledCardPreview(profile, pose, maxCardHeight, onSurfaceLuminance)
             AppearanceMotionControls(controller, onExpand)
         }
         return
@@ -169,7 +173,7 @@ private fun AppearancePreviewPane(
     ) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             BoxWithConstraints(contentAlignment = Alignment.Center) {
-                ScaledCardPreview(profile, pose, maxHeight)
+                ScaledCardPreview(profile, pose, maxHeight, onSurfaceLuminance)
             }
         }
         AppearanceMotionControls(controller, onExpand)
@@ -213,6 +217,7 @@ private fun AppearanceSettingsPane(
     onSessionChange: (ColourSession?) -> Unit,
     onColourPreview: (RgbColor) -> Unit,
     onCardChange: (CardPalette) -> Unit,
+    surfaceLuminance: Float?,
     modifier: Modifier,
     contactFields: @Composable () -> Unit,
 ) {
@@ -226,7 +231,7 @@ private fun AppearanceSettingsPane(
         ) {
             if (session != null) {
                 CardColourPicker(
-                    initial = session.opening.colourAt(session.target),
+                    initial = session.opening.colourAt(session.target, surfaceLuminance),
                     title = stringResource(session.target.labelFor(session.opening.editableAppearance())),
                     onPreview = onColourPreview,
                     onSelect = {
@@ -245,6 +250,7 @@ private fun AppearanceSettingsPane(
                     onChange = onCardChange,
                     onColour = { onSessionChange(ColourSession(it, card)) },
                     contactFields = contactFields,
+                    surfaceLuminance = surfaceLuminance,
                 )
             }
         }
@@ -284,11 +290,12 @@ private fun LayerSettings(
     onChange: (CardPalette) -> Unit,
     onColour: (CardColourTarget) -> Unit,
     contactFields: @Composable () -> Unit,
+    surfaceLuminance: Float?,
 ) {
     val appearance = card.editableAppearance()
     when (layer) {
         AppearanceLayer.BACKGROUND -> BackgroundSettings(card, appearance, onChange, onColour)
-        AppearanceLayer.DATA -> TextSettings(card, appearance, onChange, onColour, contactFields)
+        AppearanceLayer.DATA -> TextSettings(card, appearance, onChange, onColour, contactFields, surfaceLuminance)
     }
 }
 
@@ -336,6 +343,7 @@ private fun TextSettings(
     onChange: (CardPalette) -> Unit,
     onColour: (CardColourTarget) -> Unit,
     contactFields: @Composable () -> Unit,
+    surfaceLuminance: Float?,
 ) {
     var editingContent by rememberSaveable { mutableStateOf(false) }
     var isName by rememberSaveable { mutableStateOf(true) }
@@ -376,7 +384,7 @@ private fun TextSettings(
                     motion = CardMotion(.12f, -.08f),
                     modifier = Modifier.fillMaxSize(),
                 )
-                LetteringPreview(finish, text.color)
+                LetteringPreview(finish, text.colorOn(card, surfaceLuminance))
             }
         }
     }
@@ -384,7 +392,11 @@ private fun TextSettings(
         val next = text.copy(size = size)
         onChange(card.copy(appearance = if (isName) appearance.copy(name = next) else appearance.copy(data = next)))
     })
-    ColourButton(text.effectiveColor, stringResource(R.string.appearance_text_colour), Modifier.fillMaxWidth()) {
+    ColourButton(
+        text.colorOn(card, surfaceLuminance),
+        stringResource(R.string.appearance_text_colour),
+        Modifier.fillMaxWidth(),
+    ) {
         onColour(if (isName) CardColourTarget.NAME else CardColourTarget.DATA)
     }
     TextButton(onClick = {
@@ -479,15 +491,15 @@ internal fun ColourButton(color: RgbColor, label: String, modifier: Modifier = M
     }
 }
 
-internal fun CardPalette.colourAt(target: CardColourTarget): RgbColor {
+internal fun CardPalette.colourAt(target: CardColourTarget, surfaceLuminance: Float? = null): RgbColor {
     val style = editableAppearance()
     return when (target) {
         CardColourTarget.FIRST -> accent
         CardColourTarget.SECOND -> accent2
         CardColourTarget.TOP_RIGHT -> style.topRight ?: accent2
         CardColourTarget.BOTTOM_LEFT -> style.bottomLeft ?: accent
-        CardColourTarget.NAME -> style.name.effectiveColor
-        CardColourTarget.DATA -> style.data.effectiveColor
+        CardColourTarget.NAME -> style.name.colorOn(this, surfaceLuminance)
+        CardColourTarget.DATA -> style.data.colorOn(this, surfaceLuminance)
     }
 }
 

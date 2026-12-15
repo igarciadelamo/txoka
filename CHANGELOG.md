@@ -24,6 +24,9 @@ All notable changes to Txoka are recorded here. The format follows
 
 - The complete styled NDEF message is checked against the existing 768-byte cap before Save.
   Over-budget cards remain unsaved; no contact or appearance data is silently removed.
+- Lettering the user did not colour follows the painted surface: the finish keeps its own tone
+  while it stays visible, and falls back to white or near-black when the material or palette makes
+  it unreadable. A card saved without a custom colour stays colourless on the wire.
 
 The app still has one personal card, the searchable received list and NFC-only sharing.
 Library organisation, mosaics, QR, effects and Work/Leisure cards are separate follow-up changes.

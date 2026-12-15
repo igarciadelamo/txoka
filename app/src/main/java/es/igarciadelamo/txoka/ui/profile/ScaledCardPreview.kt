@@ -13,12 +13,18 @@ import es.igarciadelamo.txoka.ui.components.ContactCard
 import es.igarciadelamo.txoka.ui.components.PHYSICAL_CARD_RATIO
 
 @Composable
-internal fun ScaledCardPreview(profile: Profile, motion: CardMotion, maxHeight: Dp) {
+internal fun ScaledCardPreview(
+    profile: Profile,
+    motion: CardMotion,
+    maxHeight: Dp,
+    onSurfaceLuminance: ((Float) -> Unit)? = null,
+) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         ContactCard(
             profile = profile,
             modifier = Modifier.widthIn(max = maxHeight * PHYSICAL_CARD_RATIO),
             motion = motion,
+            onSurfaceLuminance = onSurfaceLuminance,
         )
     }
 }

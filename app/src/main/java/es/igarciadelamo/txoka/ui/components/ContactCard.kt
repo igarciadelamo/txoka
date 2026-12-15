@@ -83,10 +83,11 @@ fun ContactCard(
     placeholder: Boolean = false,
     motion: CardMotion? = null,
     paused: Boolean = false,
+    onSurfaceLuminance: ((Float) -> Unit)? = null,
 ) {
     CardFaceFrame(modifier) {
         if (profile.card.appearance != null && !placeholder) {
-            AppearanceContactCard(profile, if (paused) CardMotion() else motion)
+            AppearanceContactCard(profile, if (paused) CardMotion() else motion, onSurfaceLuminance)
         } else {
             LegacyContactCard(profile, placeholder)
         }

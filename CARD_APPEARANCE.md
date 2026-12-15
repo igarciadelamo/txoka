@@ -25,9 +25,17 @@ restores the opening colour.
 Cards use the fixed ISO ID-1 ratio, 85.60 × 53.98 mm (about 1.586:1). A shared design frame scales
 lettering and spacing with the face. Text size presets change glyph size inside that frame;
 controls outside the card follow system font scale. Legacy cards have no appearance object and
-retain their historical gradient and automatic contrast. Explicit styles default to white text,
-or `#9BA5B5` for metallic glyphs. Custom text colours need a legibility check over the chosen
-background.
+retain their historical gradient and automatic contrast.
+
+Lettering the user has not coloured is automatic, and not stored on the wire: the finish keeps its
+own tone (white, or `#9BA5B5` for metallic glyphs) while it stays visible on the surface, and falls
+back to white or near-black below a 2:1 floor. The floor is a safety net for invisible lettering,
+not an AA target: a card that already reads keeps the look its finish promises. A material's surface is measured from the
+pixels it paints under the lettering, so a bright tint, a four-corner colour or a future lighter
+artwork changes the automatic tone without any change to the saved style, while a bright corner
+nobody writes on is ignored. A colour the user picks is always painted as
+chosen, and still needs a legibility check: artwork with strong highlights can keep white and dark
+lettering close in local contrast even when the average surface passes.
 
 Stained glass, nacre and brushed metal use local 480 × 303 RGB assets: `glass-color.rgb`,
 `nacre-color.rgb` and `metal-color.rgb`. The approved reference, edited sources and provenance are

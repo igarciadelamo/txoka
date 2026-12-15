@@ -306,6 +306,8 @@ while the unlock setting is on).
   text, which also covers the 3:1 large-text rule. The glow, avatar and contact pills are tinted
   against the text colour, so they always add contrast instead of removing it. `CardContrastTest`
   guards the presets.
-- Explicit lettering defaults to white, or `#9BA5B5` for metallic text, and allows custom colours.
-  These choices require manual legibility checks across backgrounds. Card-face lettering scales
-  with the fixed design frame; controls outside it follow the system font scale.
+- Explicit lettering is white, or `#9BA5B5` for metallic text, until the surface asks otherwise:
+  materials report the mean luminance behind the lettering and the tone falls back to white or
+  near-black below 2:1, a visibility floor rather than an AA target. Custom colours are painted as
+  chosen. Card-face lettering scales with the fixed design frame; controls outside it follow the
+  system font scale.
