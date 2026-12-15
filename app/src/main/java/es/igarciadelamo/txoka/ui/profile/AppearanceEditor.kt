@@ -149,16 +149,29 @@ private fun AppearancePreviewPane(
     maxCardHeight: Dp,
     modifier: Modifier,
 ) {
+    val pose = if (suspended) CardMotion() else controller.motion
+    if (maxCardHeight != Dp.Unspecified) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ScaledCardPreview(profile, pose, maxCardHeight)
+            AppearanceMotionControls(controller, onExpand)
+        }
+        return
+    }
+    // The pane fits the card itself, so the controls never squeeze it out of the window.
     Column(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ScaledCardPreview(
-            profile,
-            if (suspended) CardMotion() else controller.motion,
-            maxCardHeight,
-        )
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(contentAlignment = Alignment.Center) {
+                ScaledCardPreview(profile, pose, maxHeight)
+            }
+        }
         AppearanceMotionControls(controller, onExpand)
     }
 }
@@ -174,8 +187,9 @@ private fun AppearanceAdaptiveLayout(
         val availableHeight = maxHeight
         if (availableWidth > availableHeight) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                    preview(Modifier.fillMaxWidth(), (availableHeight - 112.dp).coerceAtLeast(32.dp))
+                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                    // The pane sizes the card, so the motion controls cannot leave it a sliver.
+                    preview(Modifier.fillMaxWidth(), Dp.Unspecified)
                 }
                 settings(Modifier.weight(1f).fillMaxSize())
             }
