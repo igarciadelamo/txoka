@@ -19,7 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import es.igarciadelamo.txoka.R
-import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardTextStyle
 import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.domain.profile.SocialHandle
@@ -41,13 +43,28 @@ import es.igarciadelamo.txoka.domain.profile.SocialNetwork
 import es.igarciadelamo.txoka.ui.theme.Corners
 
 @Composable
-internal fun AppearanceContactCard(profile: Profile, motion: CardMotion?) {
+internal fun AppearanceContactCard(
+    profile: Profile,
+    motion: CardMotion?,
+    onSurfaceLuminance: ((Float) -> Unit)? = null,
+) {
     val appearance = requireNotNull(profile.card.appearance)
     val pose = (motion ?: rememberCardMotionController().motion).bounded()
     val shape = RoundedCornerShape(Corners.card)
     val rows = remember(profile) {
         listOf(profile.phone, profile.email, profile.linkedin, profile.instagram).count { !it.isNullOrBlank() }
     }
+    // Materials decide their own lightness, so the lettering the user did not colour waits for it.
+    // The keys match the ones the material renderer restarts on: a finish change keeps the tone.
+    var surfaceLuminance by remember(
+        appearance.background,
+        profile.card.accent,
+        profile.card.accent2,
+        appearance.topRight,
+        appearance.bottomLeft,
+    ) { mutableStateOf<Float?>(null) }
+    val name = appearance.name.colouredOn(profile.card, surfaceLuminance)
+    val data = appearance.data.colouredOn(profile.card, surfaceLuminance)
     Box(
         Modifier
             .fillMaxSize()
@@ -55,7 +72,10 @@ internal fun AppearanceContactCard(profile: Profile, motion: CardMotion?) {
             .clip(shape)
             .semantics(mergeDescendants = true) {},
     ) {
-        CardMaterialLayer(profile.card, pose, Modifier.matchParentSize())
+        CardMaterialLayer(profile.card, pose, Modifier.matchParentSize()) {
+            surfaceLuminance = it
+            onSurfaceLuminance?.invoke(it)
+        }
         Column(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 34.dp),
             verticalArrangement = Arrangement.spacedBy(if (rows >= 3) 4.dp else 8.dp),
@@ -63,7 +83,7 @@ internal fun AppearanceContactCard(profile: Profile, motion: CardMotion?) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 FinishedCardText(
                     text = profile.name.ifBlank { stringResource(R.string.profile_name_placeholder) },
-                    finish = appearance.name,
+                    finish = name,
                     motion = pose,
                     baseSize = 29.sp,
                     modifier = Modifier.weight(1f).semantics { heading() },
@@ -75,33 +95,33 @@ internal fun AppearanceContactCard(profile: Profile, motion: CardMotion?) {
                         .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .15f), CircleShape)
                         .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .25f), CircleShape)
                         .padding(9.dp).clearAndSetSemantics {},
-                    color = appearance.name.effectiveColor.toComposeColor(),
+                    color = name.effectiveColor.toComposeColor(),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                 )
             }
-            AppearanceContactRows(profile, appearance, pose, maxLines = if (rows <= 1) 2 else 1)
+            AppearanceContactRows(profile, data, pose, maxLines = if (rows <= 1) 2 else 1)
         }
         Text(
             text = "TXOKA",
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 14.dp)
                 .clearAndSetSemantics {},
-            color = appearance.data.effectiveColor.toComposeColor().copy(alpha = .65f),
+            color = data.effectiveColor.toComposeColor().copy(alpha = .65f),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
         )
     }
 }
 
 @Composable
-private fun AppearanceContactRows(profile: Profile, appearance: CardAppearance, pose: CardMotion, maxLines: Int) {
-    val color = appearance.data.effectiveColor.toComposeColor()
+private fun AppearanceContactRows(profile: Profile, style: CardTextStyle, pose: CardMotion, maxLines: Int) {
+    val color = style.effectiveColor.toComposeColor()
     profile.phone?.takeIf(String::isNotBlank)?.let {
-        AppearanceDetail(it, appearance.data, pose, maxLines) {
+        AppearanceDetail(it, style, pose, maxLines) {
             Icon(Icons.Filled.Phone, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         }
     }
     profile.email?.takeIf(String::isNotBlank)?.let {
-        AppearanceDetail(it, appearance.data, pose, maxLines) {
+        AppearanceDetail(it, style, pose, maxLines) {
             Icon(Icons.Filled.Email, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         }
     }
@@ -110,7 +130,7 @@ private fun AppearanceContactRows(profile: Profile, appearance: CardAppearance, 
             handle?.takeIf(String::isNotBlank)?.let {
                 AppearanceDetail(
                     SocialHandle.display(network, it),
-                    appearance.data,
+                    style,
                     pose,
                     maxLines = maxLines,
                     description = stringResource(

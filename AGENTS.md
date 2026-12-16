@@ -59,12 +59,11 @@ the build, signing and test commands.
 
 - `ui/share/ShareScreen.kt` + ViewModel — hub: app bar actions, hero card with edit overlay, NFC
   module, privacy footer.
-- `ui/profile/ProfileEditorScreen.kt` + ViewModel — one personal card, input validation, strict
-  NDEF budget and delete in the overflow menu.
-- `ui/profile/AppearanceEditor.kt` — Background/Data tabs, live preview, independent lettering,
-  adaptive portrait/landscape settings and motion controls.
-- `ui/profile/BackgroundPalette.kt`, `CardColourPicker.kt`, `ColourDraft.kt` — colour handles,
-  wheel, live colour preview, commit/cancel and retained hue.
+- `ui/profile/ProfileEditorScreen.kt` + ViewModel — one personal card in a single scroll: live
+  preview, contact fields, the six looks, input validation, strict NDEF budget and delete in the
+  overflow menu.
+- `ui/profile/CardLookGrid.kt` — the look tiles and `CardPalette.look()`, the only card design
+  choice the editor exposes.
 - `ui/received/` — list, detail, notes, delete with Undo, add to system contacts, and "empty library"
   with a confirmation dialog. Transactional whole-library clear/Undo belongs to the library stage.
 - `ui/receive/ReceiveConfirmScreen.kt` + ViewModel — confirmation bottom sheet after a tag is read.
@@ -139,18 +138,23 @@ the build, signing and test commands.
   live countdown. Only a phone with a card arms the window; without one it keeps listening. The
   window runs on the real clock, so it keeps counting while the app is in the background and the
   countdown only shows the time that is actually left.
-- Editor: back discards (there is no Discard button), the footer is a single full-width Save, and
-  "Delete card" lives in the app-bar overflow menu with a confirmation dialog.
+- Editor: one screen, one scroll, no tabs. Back discards (there is no Discard button), the footer
+  is a single full-width Save, and "Delete card" lives in the app-bar overflow menu with a
+  confirmation dialog. The only design choice is the background: the app paints the lettering and
+  there are no tilt controls.
 - Legacy cards use their historical two-colour gradient and automatic WCAG foreground. Explicit
-  styles support six backgrounds, six lettering finishes, four text sizes and custom colours.
-  White is the default text colour, except metallic `#9BA5B5`; custom colours need legibility checks.
+  styles render six backgrounds, six lettering finishes, four text sizes, custom colours and four
+  corners; the editor only chooses the background, so cards from other versions keep their design.
+  Uncoloured text is automatic: white, or metallic `#9BA5B5`, until the painted surface drops it
+  below a 2:1 visibility floor; then it falls back to white or near-black. A material is measured
+  under the lettering, not over the whole face. Colours a card carries are painted as chosen.
 - The face keeps ISO ID-1 proportions (85.60 × 53.98). Lettering scales with a shared design frame;
   surrounding controls follow system font scale. Motion, pause and calibration never enter STYLE.
 - Accessibility baseline: 48 dp targets, content descriptions on icon-only buttons, merged
   semantics on cards and list rows, contrast checked by tests.
 - Only `material-icons-core` is available; `material-icons-extended` is not a dependency.
-- Landscape and wide windows: the hub and appearance editor adapt the card and controls into
-  side-by-side areas. The expanded viewer reserves separate space for controls and keeps the full
+- Landscape and wide windows: the editor and the viewer keep the card in view while their own
+  content scrolls. The expanded viewer reserves separate space for controls and keeps the full
   face at its physical ratio. Other screens use `Modifier.contentWidth()` (`ContentMaxWidth` =
   560 dp) in a centred column. Sheets scroll and pin their actions in shorter landscape windows.
 

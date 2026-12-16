@@ -78,32 +78,19 @@ private fun stableTarget(sample: Float, previous: Float): Float {
 private fun smoothAxis(current: Float, target: Float): Float =
     if (abs(target - current) < SETTLED_DELTA) target else current + (target - current) * SAMPLE_WEIGHT
 
-class CardMotionController internal constructor(val sensorsAvailable: Boolean) {
+/** The card follows the phone. There is no manual control: the design is not a knob. */
+class CardMotionController internal constructor() {
     var motion: CardMotion by mutableStateOf(CardMotion())
         private set
-    var sensorsEnabled: Boolean by mutableStateOf(sensorsAvailable)
-        private set
     private val projection = CardMotionProjection()
-
-    fun toggleSensors() {
-        if (sensorsAvailable) {
-            sensorsEnabled = !sensorsEnabled
-            center()
-        }
-    }
 
     fun center() {
         projection.center()
         motion = CardMotion()
     }
 
-    fun updateManual(x: Float, y: Float) {
-        sensorsEnabled = false
-        motion = CardMotion(x, y).bounded()
-    }
-
     internal fun updateSensor(rotation: FloatArray) {
-        if (sensorsEnabled) motion = projection.updateRotation(rotation)
+        motion = projection.updateRotation(rotation)
     }
 }
 
@@ -115,21 +102,21 @@ fun rememberCardMotionController(): CardMotionController {
         manager?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
             ?: manager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
     }
-    val controller = remember(manager, sensor) { CardMotionController(sensor != null) }
+    val controller = remember(manager, sensor) { CardMotionController() }
     val owner = LocalLifecycleOwner.current
     val configuration = LocalConfiguration.current
-    DisposableEffect(manager, sensor, controller.sensorsEnabled, owner, configuration.orientation) {
-        if (controller.sensorsEnabled) controller.center()
+    DisposableEffect(manager, sensor, owner, configuration.orientation) {
+        controller.center()
         val listener = rotationListener(context, controller)
         fun register() {
-            if (controller.sensorsEnabled && sensor != null) {
+            if (sensor != null) {
                 manager?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
             }
         }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    if (controller.sensorsEnabled) controller.center()
+                    controller.center()
                     register()
                 }
                 Lifecycle.Event.ON_PAUSE -> manager?.unregisterListener(listener)
@@ -152,7 +139,6 @@ private fun rotationListener(context: Context, controller: CardMotionController)
         private val screen = FloatArray(ROTATION_MATRIX_SIZE)
         private var previousScreenRotation: Int? = null
         override fun onSensorChanged(event: SensorEvent) {
-            if (!controller.sensorsEnabled) return
             SensorManager.getRotationMatrixFromVector(rotation, event.values)
             val displayRotation = screenRotation(context)
             if (previousScreenRotation != displayRotation) {

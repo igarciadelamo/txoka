@@ -88,6 +88,18 @@ data class CardTextStyle(
 ) {
     val effectiveColor: RgbColor get() = color ?: finish.defaultColor
 
+    /**
+     * The colour painted on a card surface. A material reports the [surfaceLuminance] it paints;
+     * without one the [palette] stops decide. A colour the user chose is always returned as is.
+     */
+    fun colorOn(palette: CardPalette, surfaceLuminance: Float? = null): RgbColor =
+        color ?: surfaceLuminance?.let { luminance -> CardContrast.automaticColor(finish, luminance) }
+            ?: CardContrast.automaticColor(finish, palette)
+
+    /** The same style carrying the colour it is painted in on this surface. */
+    fun colouredOn(palette: CardPalette, surfaceLuminance: Float? = null): CardTextStyle =
+        copy(color = colorOn(palette, surfaceLuminance))
+
     fun canonical(): CardTextStyle = if (color == finish.defaultColor) copy(color = null) else this
 }
 

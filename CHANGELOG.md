@@ -9,10 +9,11 @@ All notable changes to Txoka are recorded here. The format follows
 
 ### Added
 
-- Six card backgrounds: gradient, hologram, stained glass, nacre, brushed metal and flat, with
-  editable palettes and optional four corners for non-flat backgrounds.
-- Independent name/contact lettering with six finishes, four sizes and custom colours, a live
-  editor preview, motion and manual tilt controls, and an expanded viewer.
+- Six card looks: gradient, hologram, stained glass, nacre, brushed metal and flat. The wire
+  format still carries diagonal or four-corner palettes, six lettering finishes, four sizes and
+  custom colours, so cards from other versions render as sent.
+- A single-scroll editor with a live card, the contact fields and the six looks, plus an expanded
+  viewer that follows the phone with motion sensors.
 - Strict V1 `X-TXOKA-STYLE` encoding with immutable identifiers and legacy diagonal-colour
   fallback. Cards from earlier previews retain their chosen backgrounds and lettering when
   their saved designs contain additional style fields.
@@ -24,6 +25,9 @@ All notable changes to Txoka are recorded here. The format follows
 
 - The complete styled NDEF message is checked against the existing 768-byte cap before Save.
   Over-budget cards remain unsaved; no contact or appearance data is silently removed.
+- Lettering the user did not colour follows the painted surface: the finish keeps its own tone
+  while it stays visible, and falls back to white or near-black when the material or palette makes
+  it unreadable. A card saved without a custom colour stays colourless on the wire.
 
 The app still has one personal card, the searchable received list and NFC-only sharing.
 Library organisation, mosaics, QR, effects and Work/Leisure cards are separate follow-up changes.

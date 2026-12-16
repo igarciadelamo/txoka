@@ -25,10 +25,12 @@ data class RgbColor(val red: Int, val green: Int, val blue: Int) {
         RED_WEIGHT * linearize(red) + GREEN_WEIGHT * linearize(green) + BLUE_WEIGHT * linearize(blue)
 
     /** WCAG 2.1 contrast ratio between this colour and [other], from 1.0 to 21.0. */
-    fun contrastRatio(other: RgbColor): Double {
+    fun contrastRatio(other: RgbColor): Double = contrastRatio(other.relativeLuminance())
+
+    /** WCAG 2.1 contrast ratio between this colour and a surface of [luminance]. */
+    fun contrastRatio(luminance: Double): Double {
         val first = relativeLuminance()
-        val second = other.relativeLuminance()
-        return (maxOf(first, second) + CONTRAST_OFFSET) / (minOf(first, second) + CONTRAST_OFFSET)
+        return (maxOf(first, luminance) + CONTRAST_OFFSET) / (minOf(first, luminance) + CONTRAST_OFFSET)
     }
 
     fun lighten(amount: Double): RgbColor {

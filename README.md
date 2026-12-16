@@ -26,14 +26,14 @@ no backend, no account and no `INTERNET` permission.
 
 ## What it does
 
-- **Your card.** Name, phone, email, LinkedIn and Instagram. Choose a gradient, hologram,
-  stained glass, nacre, brushed metal or flat background, with editable colours and optional four
-  corners. Set the name and contact lettering independently: six finishes, four sizes and custom
-  colours. Legacy cards retain their automatic text contrast.
-- **Preview.** See background and lettering edits live, enlarge the card, and use motion sensors
-  or manual tilt controls. The card keeps its physical proportions in portrait and landscape.
+- **Your card.** Name, phone, email, LinkedIn and Instagram. Pick one of six looks: gradient,
+  hologram, stained glass, nacre, brushed metal or flat. The app paints the lettering for that
+  surface, so the card stays readable without designing it. Legacy cards keep their colours and
+  received cards keep the design their sender chose.
+- **Preview.** The editor shows the card live, and the viewer enlarges it while it follows the
+  phone with motion sensors. The card keeps its physical proportions in portrait and landscape.
 - **App theme.** In *Settings → App theme*, choose *System* (default), *Light* or *Dark*.
-  Txoka remembers your choice on this phone. Card colours stay as the author chose them.
+  Txoka remembers your choice on this phone. The theme never changes the card.
 - **Share.** The phone emulates an NFC Forum Type 4 Tag carrying a vCard 3.0 record. **Send**
   advertises the card, **Receive** listens.
 - **Receive.** Nothing is stored until you accept it. Cards that arrive while the sheet is open wait
@@ -44,8 +44,8 @@ no backend, no account and no `INTERNET` permission.
 - **Nothing leaves the phone.** No ads, no analytics, no crash reporting. Links to a profile open in
   the browser: the app never fetches them.
 
-Cards saved in an earlier preview keep their background and lettering. You can edit either
-without recreating the card. Other saved style details stay intact when you save or share it.
+Cards saved in an earlier version keep their background and lettering: the editor only chooses
+the look, so a design it cannot create still renders, travels and survives a save unchanged.
 
 <details>
 <summary>More Android screenshots · receiving, library, dark mode and landscape</summary>
@@ -99,8 +99,9 @@ The immutable appearance bytes and compatibility rules are in [`CARD_APPEARANCE.
 - Sharing as a vCard file or a QR code is not implemented; the card travels over NFC only.
 - Save is blocked when the complete NDEF message, including appearance and the Android Application
   Record, exceeds 768 bytes. Fields and style are never silently truncated to make them fit.
-- Custom lettering colours need a legibility check against the selected background; they do not
-  inherit the legacy palette's automatic contrast guarantee.
+- Lettering with no colour of its own is automatic: the finish keeps its tone while it stays
+  visible (2:1) on the painted surface, and switches to white or near-black when it does not. A
+  colour a card already carries is painted as chosen.
 - NFC Kit can inject the intent and reader-mode receive paths on an emulator (API 26, 30, 34, 35,
   36 and 37), but not HCE or phone-to-phone exchange.
 

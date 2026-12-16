@@ -47,11 +47,16 @@ fun CardSurface(palette: CardPalette, motion: CardMotion = CardMotion(), modifie
 }
 
 @Composable
-internal fun CardMaterialLayer(palette: CardPalette, motion: CardMotion, modifier: Modifier) {
+internal fun CardMaterialLayer(
+    palette: CardPalette,
+    motion: CardMotion,
+    modifier: Modifier,
+    onSurfaceLuminance: ((Float) -> Unit)? = null,
+) {
     val appearance = palette.appearance ?: CardAppearance()
     var dimensions by remember { mutableStateOf(IntSize.Zero) }
     val painter = remember { CardMaterialPainter() }
-    val background = rememberNativeMaterialPixels(palette, dimensions, motion)
+    val surface = rememberMaterialSurface(palette, dimensions, motion, onSurfaceLuminance)
     ComposeCanvas(modifier.onSizeChanged { dimensions = it }) {
         drawIntoCanvas {
             painter.draw(
@@ -61,25 +66,34 @@ internal fun CardMaterialLayer(palette: CardPalette, motion: CardMotion, modifie
                 palette,
                 appearance,
                 motion.bounded(),
-                background?.asAndroidBitmap(),
+                surface?.bitmap?.asAndroidBitmap(),
             )
         }
     }
 }
 
+/**
+ * @param onSurfaceLuminance receives how light the painted material is, for automatic lettering.
+ */
 @Composable
-private fun rememberNativeMaterialPixels(palette: CardPalette, dimensions: IntSize, motion: CardMotion): ImageBitmap? {
+private fun rememberMaterialSurface(
+    palette: CardPalette,
+    dimensions: IntSize,
+    motion: CardMotion,
+    onSurfaceLuminance: ((Float) -> Unit)?,
+): MaterialSurface? {
     val appearance = palette.appearance ?: return null
     if (!appearance.background.hasNativeTexture) return null
-    var pixels by remember(
+    var surface by remember(
         appearance.background,
         dimensions,
         palette.accent,
         palette.accent2,
         appearance.topRight,
         appearance.bottomLeft,
-    ) { mutableStateOf<ImageBitmap?>(null) }
+    ) { mutableStateOf<MaterialSurface?>(null) }
     val latestMotion by rememberUpdatedState(motion)
+    val reportLuminance by rememberUpdatedState(onSurfaceLuminance)
     val context = LocalContext.current.applicationContext
     LaunchedEffect(
         appearance.background,
@@ -101,15 +115,18 @@ private fun rememberNativeMaterialPixels(palette: CardPalette, dimensions: IntSi
         }
         val texture = CardMaterialTexture(width, height, relief, artwork, cells)
         snapshotFlow { latestMotion.bounded() }.conflate().collect { pose ->
-            pixels = withContext(Dispatchers.Default) {
-                val values = texture.render(appearance.background, palette, pose)
-                Bitmap.createBitmap(values, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
-            }
+            val values = withContext(Dispatchers.Default) { texture.render(appearance.background, palette, pose) }
+            val luminance = surfaceLuminance(values, width, height)
+            val bitmap = Bitmap.createBitmap(values, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+            surface = MaterialSurface(bitmap, luminance)
+            reportLuminance?.invoke(luminance)
             delay(MATERIAL_FRAME_INTERVAL_MILLIS)
         }
     }
-    return pixels
+    return surface
 }
+
+private data class MaterialSurface(val bitmap: ImageBitmap, val luminance: Float)
 
 internal class CardMaterialPainter {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)

@@ -8,26 +8,33 @@ wire value does not mean this branch can render it.
 ## Rendering available in this stage
 
 - Background: gradient, holographic reflection, stained glass, nacre, brushed metal or flat colour.
-  Non-flat backgrounds support two diagonal colours or four independent corners.
+  Non-flat backgrounds support two diagonal colours or four independent corners; the editor paints
+  two, and four corners stay part of the contract for cards that already carry them.
 - Lettering: plain, embossed, raised, framed, metallic or bubble; S, M, L and XL; optional RGB
   colours independently for the name and contact details. Metallic renders coloured glyphs,
-  an outline and moving sheen, without a metallic panel behind them.
-- Motion: local sensors, calibration and manual tilt. Manual controls remain available
-  without motion sensors. The expanded viewer keeps the complete front visible in both orientations.
+  an outline and moving sheen, without a metallic panel behind them. The editor exposes none of
+  these: the app paints the name plain and the contact rows in a bubble.
+- Motion: local sensors follow the phone. There are no manual tilt controls.
 
-The Background tab provides colour handles and background choices. Two-colour palettes use the
-top-left and bottom-right handles; four corners also expose top-right and bottom-left. On stained
-glass, nacre and brushed metal, the diagonal handles tint corresponding colours throughout the
-material. Flat uses one fill. In the Data tab, Data edits contact fields and Style edits name and
-contact lettering independently. Custom colour edits preview live; Select commits and Cancel
-restores the opening colour.
+The editor is one screen: the card, the contact fields and the six looks. Picking a look sets the
+background and keeps the stored palette, so a legacy card keeps the colours it was created with.
+Lettering, sizes and corner colours belong to the design, not to the user: a look resets them to
+the defaults, while recognised fields this stage cannot draw (mosaic, effect) survive untouched.
 
 Cards use the fixed ISO ID-1 ratio, 85.60 × 53.98 mm (about 1.586:1). A shared design frame scales
 lettering and spacing with the face. Text size presets change glyph size inside that frame;
 controls outside the card follow system font scale. Legacy cards have no appearance object and
-retain their historical gradient and automatic contrast. Explicit styles default to white text,
-or `#9BA5B5` for metallic glyphs. Custom text colours need a legibility check over the chosen
-background.
+retain their historical gradient and automatic contrast.
+
+Lettering with no colour of its own is automatic, and nothing extra travels on the wire: the
+finish keeps its tone (white, or `#9BA5B5` for metallic glyphs) while it stays visible on the
+surface, and falls back to white or near-black below a 2:1 floor. The floor is a safety net for
+invisible lettering, not an AA target: a card that already reads keeps the look its finish
+promises. A material's surface is measured from the pixels it paints under the lettering, so a
+tint, a corner colour or a future lighter artwork changes the automatic tone without touching the
+saved style, while a bright corner nobody writes on is ignored. A colour a card already carries is
+always painted as chosen, and still needs a legibility check: artwork with strong highlights can
+keep white and dark lettering close in local contrast even when the average surface passes.
 
 Stained glass, nacre and brushed metal use local 480 × 303 RGB assets: `glass-color.rgb`,
 `nacre-color.rgb` and `metal-color.rgb`. The approved reference, edited sources and provenance are
@@ -39,9 +46,9 @@ scrim. Artwork, relief maps, light positions and sensor readings never enter the
 
 ## Cards saved in earlier previews
 
-The editor, home screen, viewer and received cards use the background and lettering of every
-valid V1 style. Other recognised fields are ignored when drawing. They remain intact in
-DataStore, Room and the NFC payload, including after an edit. Preview fixture flags never
+The home screen, viewer, editor preview and received cards use the background and lettering of
+every valid V1 style. Other recognised fields are ignored when drawing. They remain intact in
+DataStore, Room and the NFC payload, including after changing the look. Preview fixture flags never
 control how a saved card is displayed.
 
 This differs from an invalid STYLE: malformed or unknown wire values reject the whole extension
