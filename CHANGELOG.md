@@ -9,10 +9,11 @@ All notable changes to Txoka are recorded here. The format follows
 
 ### Added
 
-- Six card backgrounds: gradient, hologram, stained glass, nacre, brushed metal and flat, with
-  editable palettes and optional four corners for non-flat backgrounds.
-- Independent name/contact lettering with six finishes, four sizes and custom colours, a live
-  editor preview, motion and manual tilt controls, and an expanded viewer.
+- Six card looks: gradient, hologram, stained glass, nacre, brushed metal and flat. The wire
+  format still carries diagonal or four-corner palettes, six lettering finishes, four sizes and
+  custom colours, so cards from other versions render as sent.
+- A single-scroll editor with a live card, the contact fields and the six looks, plus an expanded
+  viewer that follows the phone with motion sensors.
 - Strict V1 `X-TXOKA-STYLE` encoding with immutable identifiers and legacy diagonal-colour
   fallback. Cards from earlier previews retain their chosen backgrounds and lettering when
   their saved designs contain additional style fields.

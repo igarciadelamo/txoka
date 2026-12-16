@@ -39,7 +39,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import es.igarciadelamo.txoka.R
 import es.igarciadelamo.txoka.domain.profile.Profile
-import es.igarciadelamo.txoka.ui.profile.AppearanceMotionControls
 import es.igarciadelamo.txoka.ui.theme.Spacing
 
 /** Uses the current window orientation without changing the activity's rotation policy. */
@@ -70,9 +69,6 @@ fun CardViewer(profile: Profile, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxSize().safeDrawingPadding(),
                 card = card,
                 actions = actions,
-                motionControls = { stacked ->
-                    AppearanceMotionControls(motion, stacked = stacked)
-                },
             )
         }
     }
@@ -118,12 +114,7 @@ private fun CardViewerSystemBars(immersive: Boolean) {
 }
 
 @Composable
-private fun ViewerLayout(
-    modifier: Modifier,
-    card: @Composable (Modifier) -> Unit,
-    actions: @Composable () -> Unit,
-    motionControls: @Composable (Boolean) -> Unit,
-) {
+private fun ViewerLayout(modifier: Modifier, card: @Composable (Modifier) -> Unit, actions: @Composable () -> Unit) {
     BoxWithConstraints(modifier) {
         if (maxWidth > maxHeight) {
             val railWidth = minOf(120.dp, maxWidth * .4f)
@@ -134,7 +125,6 @@ private fun ViewerLayout(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically),
                 ) {
                     actions()
-                    motionControls(true)
                 }
             }
         } else {
@@ -144,7 +134,6 @@ private fun ViewerLayout(
             ) {
                 actions()
                 card(Modifier.fillMaxWidth().aspectRatio(PHYSICAL_CARD_RATIO))
-                motionControls(false)
             }
         }
     }

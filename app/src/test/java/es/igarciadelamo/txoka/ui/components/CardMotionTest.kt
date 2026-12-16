@@ -35,7 +35,7 @@ class CardMotionTest {
     }
 
     @Test
-    fun `deliberate slow tilt accumulates on both axes without changing manual input`() {
+    fun `deliberate slow tilt accumulates on both axes`() {
         val projection = CardMotionProjection()
         projection.update(0f, 0f)
         var pose = CardMotion()
@@ -43,9 +43,6 @@ class CardMotionTest {
             pose = projection.update(step * .001f, -step * .001f)
         }
         assertTrue(pose.x > .07f && pose.y < -.07f)
-        val manual = CardMotionController(sensorsAvailable = true)
-        manual.updateManual(.001f, -.001f)
-        assertEquals(CardMotion(.001f, -.001f), manual.motion)
     }
 
     @Test
@@ -73,25 +70,24 @@ class CardMotionTest {
     }
 
     @Test
-    fun `manual input is bounded and disables sensors without losing the pose`() {
-        val controller = CardMotionController(sensorsAvailable = true)
-        controller.updateManual(3f, -2f)
-        assertEquals(CardMotion(1f, -1f), controller.motion)
-        assertEquals(false, controller.sensorsEnabled)
-        controller.center()
-        assertEquals(CardMotion(), controller.motion)
-        controller.toggleSensors()
-        assertEquals(true, controller.sensorsEnabled)
+    fun `a pose is bounded before it reaches the renderer`() {
+        assertEquals(CardMotion(1f, -1f), CardMotion(3f, -2f).bounded())
+        assertEquals(CardMotion(0f, 1f), CardMotion(Float.NaN, 8f).bounded())
     }
 
     @Test
-    fun `sensorless devices keep manual controls usable`() {
-        val controller = CardMotionController(sensorsAvailable = false)
-        controller.toggleSensors()
-        assertEquals(false, controller.sensorsEnabled)
-        controller.updateManual(.25f, -.5f)
-        assertEquals(CardMotion(.25f, -.5f), controller.motion)
-        assertEquals(CardMotion(0f, 1f), CardMotion(Float.NaN, 8f).bounded())
+    fun `centering a controller clears the pose it publishes`() {
+        val controller = CardMotionController()
+        val upright = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 1f, 0f)
+        val angle = (10 * PI / 180).toFloat()
+        val tilted = floatArrayOf(cos(angle), 0f, sin(angle), sin(angle), 0f, -cos(angle), 0f, 1f, 0f)
+
+        controller.updateSensor(upright)
+        repeat(50) { controller.updateSensor(tilted) }
+
+        assertTrue(controller.motion != CardMotion())
+        controller.center()
+        assertEquals(CardMotion(), controller.motion)
     }
 
     @Test

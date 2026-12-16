@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -32,15 +34,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.igarciadelamo.txoka.R
+import es.igarciadelamo.txoka.domain.profile.CardBackground
 import es.igarciadelamo.txoka.domain.profile.CardPalette
-import es.igarciadelamo.txoka.domain.profile.PhoneCountry
+import es.igarciadelamo.txoka.domain.profile.Profile
 import es.igarciadelamo.txoka.ui.components.CountryChip
+import es.igarciadelamo.txoka.ui.components.Eyebrow
 import es.igarciadelamo.txoka.ui.components.PrimaryButton
 import es.igarciadelamo.txoka.ui.components.TxokaAppBar
 import es.igarciadelamo.txoka.ui.components.TxokaField
+import es.igarciadelamo.txoka.ui.components.contentWidth
+import es.igarciadelamo.txoka.ui.components.rememberCardMotionController
 import es.igarciadelamo.txoka.ui.theme.ContentMaxWidth
 import es.igarciadelamo.txoka.ui.theme.Spacing
 import es.igarciadelamo.txoka.ui.theme.TxokaTheme
@@ -55,7 +62,7 @@ fun ProfileEditorScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    var colourEditing by remember { mutableStateOf(false) }
+    var showCountryPicker by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.saved) { if (state.saved) onSaved() }
     LaunchedEffect(state.deleted) { if (state.deleted) onDeleted() }
 
@@ -77,9 +84,8 @@ fun ProfileEditorScreen(
             onEmailChange = viewModel::onEmailChange,
             onLinkedInChange = viewModel::onLinkedInChange,
             onInstagramChange = viewModel::onInstagramChange,
-            onCountrySelected = viewModel::onCountrySelected,
             onCardChange = viewModel::onCardChange,
-            onColourEditingChange = { colourEditing = it },
+            onOpenCountryPicker = { showCountryPicker = true },
             modifier = Modifier.weight(1f),
         )
         if (state.cardTooLarge) {
@@ -90,7 +96,7 @@ fun ProfileEditorScreen(
                 modifier = Modifier.padding(horizontal = Spacing.xl),
             )
         }
-        BottomBar(canSave = state.canSave && !colourEditing, onSave = viewModel::save)
+        BottomBar(canSave = state.canSave, onSave = viewModel::save)
     }
     if (confirmDelete) {
         DeleteCardDialog(
@@ -99,6 +105,16 @@ fun ProfileEditorScreen(
                 confirmDelete = false
                 viewModel.delete()
             },
+        )
+    }
+    if (showCountryPicker) {
+        CountryPickerDialog(
+            selected = state.country,
+            onSelect = { country ->
+                showCountryPicker = false
+                viewModel.onCountrySelected(country)
+            },
+            onDismiss = { showCountryPicker = false },
         )
     }
 }
@@ -159,38 +175,48 @@ private fun EditorContent(
     onEmailChange: (String) -> Unit,
     onLinkedInChange: (String) -> Unit,
     onInstagramChange: (String) -> Unit,
-    onCountrySelected: (PhoneCountry) -> Unit,
     onCardChange: (CardPalette) -> Unit,
-    onColourEditingChange: (Boolean) -> Unit,
+    onOpenCountryPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showCountryPicker by rememberSaveable { mutableStateOf(false) }
-    val fields: @Composable () -> Unit = {
-        ContactFields(
-            state = state,
-            onNameChange = onNameChange,
-            onPhoneChange = onPhoneChange,
-            onEmailChange = onEmailChange,
-            onLinkedInChange = onLinkedInChange,
-            onInstagramChange = onInstagramChange,
-            onOpenCountryPicker = { showCountryPicker = true },
-        )
-    }
-    AppearanceEditor(
-        state = state,
-        onCardChange = onCardChange,
-        modifier = modifier,
-        contactFields = fields,
-        onColourEditingChange = onColourEditingChange,
-    )
-    if (showCountryPicker) {
-        CountryPickerDialog(
-            selected = state.country,
-            onSelect = onCountrySelected,
-            onDismiss = { showCountryPicker = false },
-        )
+    val motion = rememberCardMotionController()
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .contentWidth()
+                .padding(horizontal = Spacing.xl, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            ScaledCardPreview(
+                profile = state.toPreview().withPlaceholderName(),
+                motion = motion.motion,
+                maxHeight = PREVIEW_MAX_HEIGHT,
+            )
+            ContactFields(
+                state = state,
+                onNameChange = onNameChange,
+                onPhoneChange = onPhoneChange,
+                onEmailChange = onEmailChange,
+                onLinkedInChange = onLinkedInChange,
+                onInstagramChange = onInstagramChange,
+                onOpenCountryPicker = onOpenCountryPicker,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Eyebrow(text = stringResource(R.string.appearance_background))
+                LookGrid(
+                    card = state.card,
+                    selected = state.card.appearance?.background,
+                    onSelect = { background: CardBackground -> onCardChange(state.card.look(background)) },
+                )
+            }
+        }
     }
 }
+
+@Composable
+private fun Profile.withPlaceholderName(): Profile =
+    if (name.isBlank()) copy(name = stringResource(R.string.profile_name_placeholder)) else this
 
 @Composable
 private fun ContactFields(
@@ -265,14 +291,6 @@ private fun ContactFields(
                 },
             )
         }
-        if (state.cardTooLarge) {
-            Text(
-                text = stringResource(R.string.error_card_too_long),
-                modifier = Modifier.padding(start = Spacing.xs),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
     }
 }
 
@@ -295,18 +313,25 @@ private fun BottomBar(canSave: Boolean, onSave: () -> Unit) {
     }
 }
 
+private val PREVIEW_MAX_HEIGHT = 190.dp
+
 @Preview(showBackground = true)
 @Composable
 private fun ProfileEditorPreview() {
     TxokaTheme {
-        AppearanceEditor(
+        EditorContent(
             state = ProfileEditorUiState(
                 name = "Isidro García",
                 phone = "+34 600 123 456",
                 email = "isidro@example.com",
             ),
+            onNameChange = {},
+            onPhoneChange = {},
+            onEmailChange = {},
+            onLinkedInChange = {},
+            onInstagramChange = {},
             onCardChange = {},
-            contactFields = {},
+            onOpenCountryPicker = {},
         )
     }
 }

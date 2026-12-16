@@ -225,16 +225,6 @@ class ProfileEditorViewModelTest {
     }
 
     @Test
-    fun `stores the selected custom palette`() = runTest {
-        val viewModel = ProfileEditorViewModel(FakeProfileRepository(), FakeSimRegionSource())
-        val palette = CardPalette.fromAccent(RgbColor(0x10, 0xB9, 0x81))
-
-        viewModel.onCustomColourSelected(palette)
-
-        assertEquals(palette, viewModel.uiState.value.card)
-    }
-
-    @Test
     fun `starts from the sim region`() = runTest {
         val viewModel = ProfileEditorViewModel(FakeProfileRepository(), FakeSimRegionSource(sim = "US"))
         advanceUntilIdle()
@@ -269,16 +259,6 @@ class ProfileEditorViewModelTest {
         advanceUntilIdle()
 
         assertEquals("+34600123456", repository.savedProfile?.phone)
-    }
-
-    @Test
-    fun `selecting a preset replaces the custom colour`() = runTest {
-        val viewModel = ProfileEditorViewModel(FakeProfileRepository(), FakeSimRegionSource())
-
-        viewModel.onCustomColourSelected(CardPalette.fromAccent(RgbColor(0xE1, 0x1D, 0x48)))
-        viewModel.onPresetSelected(CardPalette.Presets[1])
-
-        assertEquals(CardPalette.Presets[1], viewModel.uiState.value.card)
     }
 
     @Test
@@ -341,18 +321,10 @@ class ProfileEditorViewModelTest {
     }
 
     @Test
-    fun `changing curated or custom colours preserves the configured appearance`() = runTest {
-        val style = CardAppearance(background = CardBackground.HOLOGRAM, effect = CardEffect.FIRE)
+    fun `a new card starts with a look and automatic lettering`() = runTest {
         val viewModel = ProfileEditorViewModel(FakeProfileRepository(), FakeSimRegionSource())
-        viewModel.onCardChange(CardPalette.Default.copy(appearance = style))
-        viewModel.onPresetSelected(CardPalette.Presets[1])
-        assertEquals(style, viewModel.uiState.value.card.appearance)
-        assertEquals(CardPalette.Presets[1].accent, viewModel.uiState.value.card.accent)
 
-        val custom = CardPalette.fromAccent(RgbColor(210, 130, 75))
-        viewModel.onCustomColourSelected(custom)
-        assertEquals(style, viewModel.uiState.value.card.appearance)
-        assertEquals(custom.accent, viewModel.uiState.value.card.accent)
+        assertEquals(CardAppearance(), viewModel.uiState.value.card.appearance)
     }
 
     @Test

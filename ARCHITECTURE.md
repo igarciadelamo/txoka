@@ -14,14 +14,13 @@ summary is in the [`README`](README.md) and the checks are in [`TESTING.md`](TES
   browser or the installed app. When a card has no phone or email the handles take the main slot,
   full width and at title size.
 - Every value you fill in is shared. There are no per-field sharing flags.
-- Six backgrounds: gradient, hologram, stained glass, nacre, brushed metal and flat. The palette
-  controls edit the diagonal colours and optional top-right/bottom-left colours. Flat uses one
-  fill and rejects four corners. Name and contact lettering each have six finishes, four size
-  presets and an optional RGB colour. Legacy cards retain WCAG-based automatic foregrounds;
-  explicit styles use the finish's default or the chosen colour.
-- The Background and Data tabs keep a live card preview visible. Data separates contact fields
-  from lettering controls. Motion sensors, calibration and manual tilt remain local.
-  The expanded viewer and adaptive landscape editor keep the card's ISO ID-1 proportions.
+- Six looks: gradient, hologram, stained glass, nacre, brushed metal and flat. The wire format and
+  the renderer still support diagonal or four-corner palettes, four size presets, six finishes and
+  an RGB colour per text layer, because received cards and cards from earlier versions carry them.
+  The editor chooses only the background; the lettering follows the painted surface.
+- The editor is one scroll: live card, contact fields and the six looks. Motion sensors, calibration
+  and smoothing remain local and drive the card without controls. The expanded viewer keeps the
+  card's ISO ID-1 proportions in both orientations.
 - One personal profile is stored. Every valid V1 style renders its background and lettering.
   The editor preserves other recognised fields when saving or sharing. Only cards without a
   decoded style use the legacy gradient. See [the appearance contract](CARD_APPEARANCE.md).
@@ -294,12 +293,11 @@ while the unlock setting is on).
 - Switch rows are single toggleable targets with `Role.Switch`, so the whole row can be activated
   by touch or screen reader, and the text wraps instead of colliding with the switch at large font
   sizes.
-- Palette swatches expose "Colour preset N" with the radio button role; country rows announce the
-  name and dial code instead of the flag emoji; search fields use visible labels.
+- Look tiles are radio buttons labelled with the background name; country rows announce the name
+  and dial code instead of the flag emoji; search fields use visible labels.
 - Call and email actions flow onto a second line on narrow screens or large fonts.
-- Interactive elements are at least 48 dp: palette swatches, share chips, the country chip, the
-  card action row and the inline NFC settings link keep a 48 dp target while the visual stays
-  small.
+- Interactive elements are at least 48 dp: look tiles, share chips, the country chip, the card
+  action row and the inline NFC settings link keep a 48 dp target while the visual stays small.
 - The contact card is one screen-reader node (`mergeDescendants`); the initials and the TXOKA
   wordmark are decorative. Received rows merge the name and the detail and expose the button role.
 - Legacy card contrast is picked from the worst gradient stop and every preset reaches 4.5:1 for body

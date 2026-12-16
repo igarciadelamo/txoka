@@ -3,6 +3,7 @@ package es.igarciadelamo.txoka.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import es.igarciadelamo.txoka.domain.profile.CardAppearance
 import es.igarciadelamo.txoka.domain.profile.CardPalette
 import es.igarciadelamo.txoka.domain.profile.PhoneCountries
 import es.igarciadelamo.txoka.domain.profile.PhoneCountry
@@ -33,7 +34,7 @@ data class ProfileEditorUiState(
     val linkedin: String = "",
     val instagram: String = "",
     val country: PhoneCountry = PhoneCountries.byIsoOrFallback(PhoneCountries.FALLBACK_REGION),
-    val card: CardPalette = CardPalette.Default,
+    val card: CardPalette = CardPalette.Default.copy(appearance = CardAppearance()),
     val nameError: Boolean = false,
     val phoneError: Boolean = false,
     val emailError: Boolean = false,
@@ -141,14 +142,6 @@ class ProfileEditorViewModel @Inject constructor(
 
     fun onCountrySelected(country: PhoneCountry) {
         _uiState.update { it.copy(country = country, phoneError = false) }
-    }
-
-    fun onPresetSelected(palette: CardPalette) {
-        _uiState.update { it.copy(card = palette.copy(appearance = it.card.appearance)) }
-    }
-
-    fun onCustomColourSelected(palette: CardPalette) {
-        _uiState.update { it.copy(card = palette.copy(appearance = it.card.appearance)) }
     }
 
     fun onCardChange(palette: CardPalette) {
