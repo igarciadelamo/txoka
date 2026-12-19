@@ -53,31 +53,74 @@ runtime assets, no remote catalogue.
 - **Not a second renderer.** A Labs design goes through the same card, the same text layout and the
   same automatic lettering as every other card.
 - **Not animation by default.** A card that moves on its own in a list is a usability problem and a
-  battery cost; the only motion stays the existing sensor parallax, and a Labs design must not make
-  it mandatory.
+  battery cost; the only motion stays the sensor parallax, which a Labs design must not make
+  mandatory.
 
 ## What may enter Labs
 
 A design is admitted only if it meets all of these. They are the reason the answer to "can we add
 this effect?" is sometimes no.
 
-1. **Fits the existing style budget.** 16 bytes, exactly as V1. Nothing in Labs grows the payload;
-   see the wire contract.
-2. **Keeps the card readable.** Automatic lettering must still reach the visibility floor used by
-   the shipped backgrounds: 2:1 against the mean luminance behind the lettering. A psychedelic
-   surface that cannot hold a name at that ratio is out, not toned down.
+1. **Fits the existing style budget.** 16 bytes, exactly as V1. Nothing in Labs grows the payload.
+2. **Keeps the card readable.** Automatic lettering must stay at or above 2:1 against the mean
+   luminance behind it. A psychedelic surface that cannot hold a name at that ratio is out, not
+   toned down.
 3. **Static at rest.** No continuous animation, no autoplay, no blinking.
 4. **Degrades to something recognisable.** On a phone without Labs support the card must still look
    like a card: the colours the author chose, no effects. Losing the design must never mean losing
    the contact.
-5. **Ships inside the APK.** Assets are bundled with provenance in `store/`, as the glass, nacre and
-   metal materials already are. No runtime download.
+5. **Ships inside the APK.** Assets are bundled, with their sources and provenance kept in
+   `store/`. No runtime download, no remote catalogue.
 6. **Survives a round trip byte for byte.** Through DataStore, Room, an edit and the NFC payload.
    A saved card never drifts.
 
-## Wire contract
+## Card style V1 in brief
 
-Decided. The full V1 layout lives in `CARD_APPEARANCE.md`; this section only says how Labs differs.
+This is not the whole V1 contract, only what is needed to read this decision without opening
+another file.
+
+A card's design travels in `X-TXOKA-STYLE: 1:<base64url>`. The bytes decode to a three-byte fixed
+header, followed by optional blocks in a fixed order.
+
+| Byte | Bits | Field | Values |
+| --- | --- | --- | --- |
+| 0 | 0–2 | Background | 0 gradient, 1 hologram, 2 stained glass, 3 nacre, 4 brushed metal, 6 flat; 5 reserved, 7 unknown |
+| 0 | 3 | Four corners | 0 two colours, 1 four; flat requires 0 |
+| 0 | 4–6 | Mosaic | 0 none, 1 triangles, 2 squares, 3 Cairo pentagons, 4 five-arm stars, 5 hexagons, 6 dots, 7 escaped selector |
+| 0 | 7 | Reserved | Must be 0 |
+| 1 | 0–2 | Name finish | 0 plain, 1 embossed, 2 raised, 3 framed, 4 metallic, 5 bubble |
+| 1 | 3–5 | Contact finish | Same six values |
+| 1 | 6–7 | Name size | 0 S, 1 M, 2 L, 3 XL |
+| 2 | 0–1 | Contact size | 0 S, 1 M, 2 L, 3 XL |
+| 2 | 2–4 | Effect | 0 none, 1 water, 2 earth, 3 wind, 4 fire |
+| 2 | 5 | Name RGB present | Adds three bytes |
+| 2 | 6 | Contact RGB present | Adds three bytes |
+| 2 | 7 | Reserved | Must be 0 |
+
+The optional blocks follow in this order, and only when their bits say so:
+
+1. One unsigned mosaic selector, only when mosaic = 7.
+2. Top-right then bottom-left RGB, six bytes, only with four corners.
+3. Name RGB, three bytes, only when its flag is set.
+4. Contact RGB, three bytes, only when its flag is set.
+
+There is no block for opacity, material, animation or anything else.
+
+Four rules carry the weight here:
+
+- **3 to 16 bytes.** Sixteen is the ceiling and a real design reaches it: selector, four corners and
+  both RGB blocks.
+- **Canonical or nothing.** An unknown value, a block that could have been omitted because it equals
+  the finish's default colour, a length that does not match the flags, or a reserved bit set reject
+  the entire extension. Nothing renders half a card.
+- **Rejection is safe.** The contact fields, `X-TXOKA-PROTOCOL` and the two legacy colours
+  `X-TXOKA-CARD-ACCENT` and `X-TXOKA-CARD-ACCENT2` are always written, so a dropped style falls back
+  to the historical two-colour gradient in the author's own colours.
+- **768 bytes for the whole NDEF message,** the Android Application Record included. A 16-byte style
+  costs 40 bytes once its property name and line ending are counted, and 728 + 40 is exactly 768.
+  The budget is full, not tight.
+
+## Wire contract: what Labs adds
 
 **The marker is the style version.** A Labs appearance travels as `X-TXOKA-STYLE` with the `2:`
 prefix instead of `1:`. `X-TXOKA-PROTOCOL` stays at `1`: it would only move if Labs ever carried
@@ -153,7 +196,8 @@ the payload budget, and it would still be invisible to a phone that cannot draw 
   that must reject a V2 payload. Forward compatibility asserted against the real old code is worth
   more than a paragraph.
 - Round trip byte-identical through DataStore, Room and the NDEF message.
-- The visibility floor measured on every admitted Labs background, the way the shipped ones are.
+- The 2:1 floor measured on every admitted Labs background: mean luminance behind the lettering and
+  the resulting ratio.
 - Badge accessibility: content description, no colour-only message, nothing over the card face.
 
 ## If accepted
@@ -167,7 +211,8 @@ Open these in order, each referencing this document:
    detail, the confirmation sheet and the viewer.
 4. One issue per admitted design. The catalogue is not decided here.
 
-Depends on the V1 style contract in `CARD_APPEARANCE.md`.
+Depends on card style V1 being the shipped wire format, since V2 only adds meaning to the values
+described above; it does not depend on any other document.
 
 ## If rejected
 
