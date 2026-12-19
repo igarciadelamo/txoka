@@ -42,46 +42,28 @@ predict.
 A row marked *ship* or *Labs* becomes one issue. A row marked *cut* gets no issue. A row cannot be
 cut while an accepted row depends on it.
 
-## Inventory
+## Features and decisions
 
 Letters are for referring to rows in review. "Wire" is what the feature would put on the NFC
-payload; "none" means it only changes what is drawn or how it is stored.
+payload; "none" means it only changes what is drawn or how it is stored. The last two columns are
+the decision.
 
-| | Feature | What it is | Weight | Depends on | Wire |
-| --- | --- | --- | --- | --- | --- |
-| A | Style model and storage | A card design as data: background, mosaic, effect, two lettering styles and two extra corner colours, encoded in 3–16 bytes, saved with the personal card and with every received one (Room 3, migration 2→3) | ≈1,200 lines with tests | — | New `X-TXOKA-STYLE` property |
-| B | Six backgrounds | Gradient, hologram, stained glass, nacre, brushed metal and flat. The three materials are lit on the phone from 480×303 artwork, two relief maps and a glass cell atlas | ≈1,750 lines + 1.5 MB assets | A | One value each |
-| C | Lettering finishes and sizes | Six finishes (plain, pressed, raised, frame, metal, bubble) in four sizes, chosen separately for the name and for the contact details | ≈350 lines + strings | A | 3 + 2 bits per layer |
-| D | Per-layer text colour | An optional colour for the name and another for the contact details, defaulting to the finish's own | ≈100 lines, shares C's files | A, C | One flag and 3 bytes per layer |
-| E | Four corners and material tints | Two extra corner colours, four handles on the card, and the diagonal handles tinting the artwork on the materials | ≈200 lines | A, B | 1 bit and 6 bytes |
-| F | Colour editor | Handles on a miniature card, 30 presets, hue/saturation/brightness and a HEX field | ≈420 lines | A | None |
-| G | Sensor motion | The card tilts with the phone, with calibration and smoothing | ≈340 lines | B | None |
-| H | Manual tilt | A joystick, four tilt buttons and a sensor/manual switch, for phones without a motion sensor | ≈330 lines | G | None |
-| I | Full-screen viewer | The card expands to immersive full screen and keeps its physical proportions in both orientations | ≈360 lines | — | None |
-| J | Editor structure | Background/Data tabs, Data/Style and Name/Contact chips, one scroll per tab | ≈1,200 lines with tests | A–H | None |
-| K | Received cards keep the design | A received card is drawn with the design its sender chose, in the list, the detail and the confirmation sheet | ≈180 lines, shares A's Room column | A, B | None |
-| L | App theme | System, Light or Dark, remembered on the phone, with the system bars following | ≈240 lines with tests | — | None |
-| M | Mosaics and effects on the wire | Seven mosaic identifiers and five effects recognised and carried, never drawn; fixture cards exercise the paths | ≈100 lines + fixtures | A | 1 bit and a selector, 3 bits |
-| N | Protocol hardening | NDEF property lengths read safely and an address pattern on the email field | ≈100 lines with tests | — | None |
-
-## Decisions
-
-| | Disposition | Reason | Issue |
-| --- | --- | --- | --- |
-| A | pending | | |
-| B | pending | | |
-| C | pending | | |
-| D | pending | | |
-| E | pending | | |
-| F | pending | | |
-| G | pending | | |
-| H | pending | | |
-| I | pending | | |
-| J | pending | | |
-| K | pending | | |
-| L | pending | | |
-| M | pending | | |
-| N | pending | | |
+| | Feature | What it is | Weight | Depends on | Wire | Disposition | Reason |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | Style model and storage | A card design as data: background, mosaic, effect, two lettering styles and two extra corner colours, encoded in 3–16 bytes, saved with the personal card and with every received one (Room 3, migration 2→3) | ≈1,200 lines with tests | — | New `X-TXOKA-STYLE` property | pending | |
+| B | Six backgrounds | Gradient, hologram, stained glass, nacre, brushed metal and flat. The three materials are lit on the phone from 480×303 artwork, two relief maps and a glass cell atlas | ≈1,750 lines + 1.5 MB assets | A | One value each | pending | |
+| C | Lettering finishes and sizes | Six finishes (plain, pressed, raised, frame, metal, bubble) in four sizes, chosen separately for the name and for the contact details | ≈350 lines + strings | A | 3 + 2 bits per layer | pending | |
+| D | Per-layer text colour | An optional colour for the name and another for the contact details, defaulting to the finish's own | ≈100 lines, shares C's files | A, C | One flag and 3 bytes per layer | pending | |
+| E | Four corners and material tints | Two extra corner colours, four handles on the card, and the diagonal handles tinting the artwork on the materials | ≈200 lines | A, B | 1 bit and 6 bytes | pending | |
+| F | Colour editor | Handles on a miniature card, 30 presets, hue/saturation/brightness and a HEX field | ≈420 lines | A | None | pending | |
+| G | Sensor motion | The card tilts with the phone, with calibration and smoothing | ≈340 lines | B | None | pending | |
+| H | Manual tilt | A joystick, four tilt buttons and a sensor/manual switch, for phones without a motion sensor | ≈330 lines | G | None | pending | |
+| I | Full-screen viewer | The card expands to immersive full screen and keeps its physical proportions in both orientations | ≈360 lines | — | None | pending | |
+| J | Editor structure | Background/Data tabs, Data/Style and Name/Contact chips, one scroll per tab | ≈1,200 lines with tests | A–H | None | pending | |
+| K | Received cards keep the design | A received card is drawn with the design its sender chose, in the list, the detail and the confirmation sheet | ≈180 lines, shares A's Room column | A, B | None | pending | |
+| L | App theme | System, Light or Dark, remembered on the phone, with the system bars following | ≈240 lines with tests | — | None | pending | |
+| M | Mosaics and effects on the wire | Seven mosaic identifiers and five effects recognised and carried, never drawn; fixture cards exercise the paths | ≈100 lines + fixtures | A | 1 bit and a selector, 3 bits | pending | |
+| N | Protocol hardening | NDEF property lengths read safely and an address pattern on the email field | ≈100 lines with tests | — | None | pending | |
 
 ## What a disposition changes on the wire
 
