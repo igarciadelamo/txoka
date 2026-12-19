@@ -11,14 +11,29 @@ protocol fixes. This document splits it into the features it contains so each ca
 own. The wire is a consequence of the rows, not the other way round: nothing is fixed on the payload
 until a row says what is shipped.
 
+## What the Labs switch is
+
+A setting in *Settings*, off by default, that unlocks the experimental designs for **authoring**.
+
+- **Off.** The editor offers only the shipped looks.
+- **On.** The editor also offers the Labs designs, and the setting warns that a card made with them
+  is labelled on the phones that receive it.
+- **It never changes what you can receive.** A card already made with Labs renders on any phone that
+  understands the format, whether its own switch is on or off. The switch decides what you can make,
+  not what you can see.
+
+It is not a permission, a network feature, an account or a download. No `INTERNET` permission, no
+runtime assets, no remote catalogue.
+
 ## How a row closes
 
 One disposition per row:
 
-- **Ship.** Offered by the editor for everybody.
-- **Labs.** Offered only when the Labs switch is on. A card made with it is labelled on the phones
-  that receive it.
-- **Cut.** Not shipped. The reason is written down.
+- **Ship.** The editor offers it to everybody, in the release that carries it. No switch, no label.
+- **Labs.** It ships in the app, but the editor offers it only when the Labs switch is on, and a card
+  made with it is labelled on the receiving phone. For designs whose risk is taste rather than cost.
+- **Cut.** It does not ship: the code is not merged, and the reason is written down so the question
+  does not come back. Its wire value stays reserved, so changing your mind later renumbers nothing.
 
 Labs only gates what you can **design**. Anything that changes how a card is read or stored (A, K,
 N) either ships or is cut; hiding it behind a switch would create two kinds of card nobody can
