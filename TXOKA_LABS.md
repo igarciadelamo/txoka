@@ -14,8 +14,8 @@ should have to reconstruct why Labs exists or why it does not.
   *If accepted*, in that order.
 - **Rejected.** Fill the decision log with the reason, and merge this document anyway as the record
   of what was considered. A rejected idea that is written down stops coming back every six months.
-  Only if the reason itself must not be public does the pull request close unmerged, with the reason
-  in a comment instead.
+  If keeping the file is not wanted, close the pull request unmerged instead, but the reason still
+  goes in its description: an undocumented no is the one that comes back.
 
 ## Decision log
 
@@ -25,35 +25,35 @@ should have to reconstruct why Labs exists or why it does not.
 
 ## Why
 
-Backgrounds and lettering turned the card into a small design surface, and some of what looks good
-there is a bad default for an app whose card is read for two seconds while two people stand next to
-each other. The choice is not "ship every effect" or "ship none": it is a switch that keeps the
-experimental work available without making it the product.
+A card that carries a background and lettering is a small design surface, and some of what looks
+good there is a bad default for an app whose card is read for two seconds while two people stand
+next to each other. The choice is not "ship every effect" or "ship none": it is a switch that keeps
+the experimental work available without making it the product.
 
 ## What Txoka Labs is
 
 A setting in *Settings*, off by default, that unlocks card designs too experimental to ship to
 everybody.
 
-- **Off.** The editor offers only the shipped looks. Receiving, the library and the viewer behave
-  exactly as they do today.
-- **On.** The editor also offers the Labs designs, and the setting warns that cards made with it
-  show a badge on phones that receive them.
-- **Receiving never depends on the switch.** A card already made with Labs renders on any phone
-  that understands the format, whether that phone has Labs on or off. The switch is about authoring.
+- **Off.** The editor offers only the shipped looks.
+- **On.** The editor also offers the Labs designs, and the setting warns that cards made with them
+  are labelled on the phones that receive them.
+- **The switch controls authoring only.** A card already made with Labs renders on any phone that
+  understands the format, with Labs on or off. The switch does not change what the library and the
+  viewer show.
 
 It is not a permission, a network feature, an account or a download. No `INTERNET` permission, no
-runtime assets, no remote catalogue.
+runtime assets, no remote catalogue. Which designs it offers is deliberately not decided here.
 
 ## What it is not
 
-- **Not a back door for the deferred features.** The four-corner editor, the six lettering finishes,
-  the four sizes, per-layer ink colours, the manual tilt controls and the 30-preset colour sheet stay
-  out. Labs does not resurrect them.
+- **Not a back door for the options we decided not to ship.** The four-corner editor, the six
+  lettering finishes, the four sizes, per-layer ink colours, the manual tilt controls and the
+  30-preset colour sheet stay out. Labs does not resurrect them.
 - **Not a second renderer.** A Labs design goes through the same card, the same text layout and the
   same automatic lettering as every other card.
-- **Not animation by default.** A card that moves on its own in a list is a usability problem and a
-  battery cost; the only motion stays the sensor parallax, which a Labs design must not make
+- **Not animation by default.** Nothing moves on its own: no autoplay, no blinking, no loops. The
+  only motion is the sensor parallax that reacts to the phone, and a Labs design must not make it
   mandatory.
 
 ## What may enter Labs
@@ -61,7 +61,8 @@ runtime assets, no remote catalogue.
 A design is admitted only if it meets all of these. They are the reason the answer to "can we add
 this effect?" is sometimes no.
 
-1. **Fits the existing style budget.** 16 bytes, exactly as V1. Nothing in Labs grows the payload.
+1. **Fits the existing style budget.** Nothing in Labs raises the 16-byte style ceiling or the
+   768-byte message.
 2. **Keeps the card readable.** Automatic lettering must stay at or above 2:1 against the mean
    luminance behind it. A psychedelic surface that cannot hold a name at that ratio is out, not
    toned down.
@@ -79,8 +80,11 @@ this effect?" is sometimes no.
 This is not the whole V1 contract, only what is needed to read this decision without opening
 another file.
 
-A card's design travels in `X-TXOKA-STYLE: 1:<base64url>`. The bytes decode to a three-byte fixed
-header, followed by optional blocks in a fixed order.
+A card's design is its two base colours, which always travel as `X-TXOKA-CARD-ACCENT` and
+`X-TXOKA-CARD-ACCENT2`, plus an optional style in `X-TXOKA-STYLE: 1:<base64url>`. The style refines
+those colours, and a card without one is a legacy card that renders as the plain two-colour
+gradient. The style bytes decode to a three-byte fixed header followed by optional blocks in a fixed
+order.
 
 | Byte | Bits | Field | Values |
 | --- | --- | --- | --- |
@@ -112,7 +116,8 @@ Four rules carry the weight here:
   both RGB blocks.
 - **Canonical or nothing.** An unknown value, a block that could have been omitted because it equals
   the finish's default colour, a length that does not match the flags, or a reserved bit set reject
-  the entire extension. Nothing renders half a card.
+  the entire extension. Nothing renders half a card. That reserved-bit rule is what V1 knows; V2 is
+  allowed to define those two bits, which is why the next table lists them.
 - **Rejection is safe.** The contact fields, `X-TXOKA-PROTOCOL` and the two legacy colours
   `X-TXOKA-CARD-ACCENT` and `X-TXOKA-CARD-ACCENT2` are always written, so a dropped style falls back
   to the historical two-colour gradient in the author's own colours.
@@ -128,11 +133,11 @@ something that is not appearance.
 
 That choice is deliberate and it is what makes the whole feature cheap:
 
-- It costs **zero bytes**. The prefix is one character in both versions.
-- The V1 decoder already refuses anything that does not start with `1:`. A phone that predates Labs
-  drops the extension atomically, keeps the contact and the legacy accent colours, and renders the
-  plain gradient. The behaviour required on older versions comes for free, from a rule that already
-  exists.
+- The marker costs **zero bytes**. The prefix is one character in both versions.
+- A decoder that only knows V1 refuses anything that does not start with `1:`, so a phone that
+  predates Labs drops the extension atomically, keeps the contact and the legacy accent colours, and
+  renders the plain gradient. The behaviour required on older versions comes for free, from a rule
+  that already exists.
 - The badge stops being a heuristic. "Made with Labs" is a fact about the payload, not a table of
   values that someone has to keep in sync.
 
@@ -143,12 +148,13 @@ canonical rules: V2 only gives meaning to values V1 must reject today.
 | --- | --- | --- | --- |
 | Background | byte 0, 0–2 | 0–4, 6 (5 reserved, 7 unknown) | 5, and 7 as an escape marker |
 | Mosaic | byte 0, 4–6 | 0–7, 7 is the escaped selector | Escaped selector ids with no V1 asset |
-| Name finish | byte 1, 0–2 | 0–5 | 6–7 |
-| Contact finish | byte 1, 3–5 | 0–5 | 6–7 |
+| Name finish | byte 1, 0–2 | 0–5 | 6–7, unused while finishes stay out |
+| Contact finish | byte 1, 3–5 | 0–5 | 6–7, unused while finishes stay out |
 | Effect | byte 2, 2–4 | 0–4 | 5–7 |
 | Reserved | byte 0 bit 7, byte 2 bit 7 | Must be 0 | Free for V2 to define |
 
-Sizes and the RGB presence flags are fully used in V1 and stay as they are.
+Sizes and the RGB presence flags are fully used in V1 and stay as they are. V1 labels background 7
+as unknown and never writes it, which is why V2 can claim it as an escape marker.
 
 **The 16-byte ceiling is unchanged.** An encoder must reject a style that would exceed it, so a
 combination that needs a background selector, an escaped mosaic, four corners and both ink colours
@@ -162,11 +168,11 @@ is never half a card.
 
 | Card | Phone | Result |
 | --- | --- | --- |
-| STYLE 1 | Any | Unchanged from today |
-| STYLE 2 | Current, Labs on | Full design, badge |
-| STYLE 2 | Current, Labs off | Full design, badge |
-| STYLE 2 | Predates Labs | Style dropped: plain gradient in the author's two accent colours, no badge, contact and note intact |
-| STYLE 2, malformed | Any | Dropped whole, same fallback as an invalid STYLE 1 |
+| STYLE V1 | Any | Unchanged from today |
+| STYLE V2 | Current, Labs on | Full design, badge |
+| STYLE V2 | Current, Labs off | Full design, badge |
+| STYLE V2 | Predates Labs | Style dropped: plain gradient in the author's two accent colours, no badge, contact and note intact |
+| STYLE V2, malformed | Any | Dropped whole, same fallback as an invalid STYLE V1 |
 
 ## The badge
 
@@ -176,14 +182,14 @@ expanded viewer. It carries the text "Txoka Labs" and a content description that
 made with experimental design features, so it is legible to a screen reader and does not depend on
 colour.
 
-Baking it into pixels would put it in every sharing surface, in the screenshots people take and in
-the payload budget, and it would still be invisible to a phone that cannot draw the design.
+Baking it into pixels would put it in every screenshot people take and in the artwork of the card
+itself, and it would still be invisible to a phone that cannot draw the design.
 
 ## Persistence and editing
 
-- A STYLE 2 appearance is stored and re-sent exactly as received. The switch does not rewrite
+- A STYLE V2 appearance is stored and re-sent exactly as received. The switch does not rewrite
   anybody's card.
-- Opening the editor on a STYLE 2 card with Labs off must not silently downgrade it. Choosing a
+- Opening the editor on a STYLE V2 card with Labs off must not silently downgrade it. Choosing a
   shipped look replaces the style whole, and that is the moment to say so once.
 - Toggling Labs off removes the designs from the editor and nothing else.
 
@@ -200,19 +206,28 @@ the payload budget, and it would still be invisible to a phone that cannot draw 
   the resulting ratio.
 - Badge accessibility: content description, no colour-only message, nothing over the card face.
 
+## Open question
+
+One, and it does not block the decision:
+
+- **Does the author see the badge on their own card?** The badge exists for the receiver. Leaving it
+  out of the hub and the editor preview means you cannot see what you are sending, which is the
+  opposite of the point. Recommendation: show it there too, with the same label, so nobody is
+  surprised by what arrives on the other phone. Settled in the first issue.
+
 ## If accepted
 
 Open these in order, each referencing this document:
 
-1. `feat(cards): recognise card style V2 on the wire` — codec, golden vectors, frozen V1 decoder
-   test, no UI.
+1. `feat(cards): recognise card style V2 and label it` — codec, badge, degradation matrix and the
+   frozen V1 decoder test, exercised with synthetic V2 payloads. It lands before any design exists on
+   purpose: the phones already installed have to understand the marker before the first Labs card is
+   made, or that first card arrives unlabelled.
 2. `feat(settings): add the Txoka Labs switch` — off by default, persisted, copy in both languages.
-3. `feat(cards): badge cards made with Labs` — the degradation matrix and the badge in the received
-   detail, the confirmation sheet and the viewer.
-4. One issue per admitted design. The catalogue is not decided here.
+3. One issue per admitted design. The catalogue is not decided here.
 
-Depends on card style V1 being the shipped wire format, since V2 only adds meaning to the values
-described above; it does not depend on any other document.
+Depends on card style V1 being the wire format in use, since V2 only adds meaning to the values
+described above. No other document is needed.
 
 ## If rejected
 
